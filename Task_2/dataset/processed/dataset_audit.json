@@ -1,0 +1,16 @@
+{
+  "midi_directory": "dataset/midi_files",
+  "total_files": 1276,
+  "valid_files": 1276,
+  "empty_files_count": 0,
+  "corrupted_files_count": 0,
+  "dataset_name": "MAESTRO v3.0.0",
+  "composers": 60,
+  "total_hours": 198.7,
+  "official_splits": {
+    "train": 962,
+    "validation": 137,
+    "test": 177
+  },
+  "validation_method": "mido.MidiFile scan"
+}

@@ -20,6 +20,7 @@ export const translateText = async (text, sourceLanguage, targetLanguage) => {
 
     throw new Error(
       error.response?.data?.message || "Translation failed. Please try again."
+      , { cause: error }
     );
   }
 };
@@ -41,6 +42,7 @@ export const detectLanguage = async (text) => {
     throw new Error(
       error.response?.data?.message ||
         "Unable to detect the language. Please select it manually."
+      , { cause: error }
     );
   }
 };

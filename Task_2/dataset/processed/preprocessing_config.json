@@ -1,0 +1,67 @@
+{
+  "split_strategy": "maestro_official_split",
+  "composer_filter": null,
+  "seq_length": 40,
+  "stride": 4,
+  "max_notes_per_file": 1500,
+  "vocab_size": 128,
+  "max_step_sec": 1.5,
+  "min_duration_sec": 0.03,
+  "max_duration_sec": 2.0,
+  "train_files_processed": 60,
+  "val_files_processed": 15,
+  "train_files_skipped": 0,
+  "val_files_skipped": 0,
+  "train_notes_extracted": 87250,
+  "val_notes_extracted": 21902,
+  "shapes": {
+    "X_pitch_train": [
+      21215,
+      40
+    ],
+    "X_timing_train": [
+      21215,
+      40,
+      3
+    ],
+    "y_pitch_train": [
+      21215
+    ],
+    "y_timing_train": [
+      21215,
+      3
+    ],
+    "X_pitch_val": [
+      5327,
+      40
+    ],
+    "X_timing_val": [
+      5327,
+      40,
+      3
+    ],
+    "y_pitch_val": [
+      5327
+    ],
+    "y_timing_val": [
+      5327,
+      3
+    ]
+  },
+  "observed_pitch_min": 21,
+  "observed_pitch_max": 103,
+  "observed_unique_pitches": 82,
+  "output_file": "dataset\\processed\\music_sequences.npz",
+  "sample_train_pieces": [
+    "Alexander Scriabin \u2014 Sonata No. 3 in F-sharp Minor, Op. 23",
+    "Ludwig van Beethoven \u2014 Thirty-Two Variations in C Minor, WoO 80",
+    "Johann Sebastian Bach \u2014 Prelude and Fugue in B-flat Minor, WTC I, BWV 867",
+    "Ludwig van Beethoven \u2014 Thirty-Two Variations in C Minor, WoO 80",
+    "Ludwig van Beethoven \u2014 Fantasia, Op. 77",
+    "Johann Sebastian Bach \u2014 Prelude and Fugue in B Minor, WTC II",
+    "Ludwig van Beethoven \u2014 Sonata in E Major, Op. 109",
+    "Isaac Alb\u00e9niz \u2014 Iberia Book II",
+    "Fr\u00e9d\u00e9ric Chopin \u2014 Scherzo No. 4 in E Major, Op. 54",
+    "Franz Schubert \u2014 Impromptu Op. 90 No. 2 in E-flat Major"
+  ]
+}

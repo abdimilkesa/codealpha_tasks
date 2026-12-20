@@ -1,0 +1,22 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+
+# Raw dataset (keep original MIDI files local, do not commit large data)
+dataset/midi_files/
+
+# Processed dataset arrays (regenerated via src/preprocessing.py)
+dataset/processed/*.npz
+
+# Logs / temporary files
+*.log
+.DS_Store
+Thumbs.db
+.streamlit/secrets.toml

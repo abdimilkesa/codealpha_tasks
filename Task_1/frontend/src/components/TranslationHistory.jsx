@@ -1,4 +1,5 @@
 import { Clock, Trash2 } from "lucide-react";
+import { getLanguageName } from "../constants/languages";
 
 function TranslationHistory({ history, onClear }) {
   if (history.length === 0) {
@@ -37,8 +38,8 @@ function TranslationHistory({ history, onClear }) {
           <div key={item.id} className="rounded-lg border border-slate-100 p-4">
             <div className="mb-2 flex justify-between text-xs text-slate-400">
               <span>
-                {item.sourceLanguage.toUpperCase()} →{" "}
-                {item.targetLanguage.toUpperCase()}
+                {getLanguageName(item.sourceLanguage)} →{" "}
+                {getLanguageName(item.targetLanguage)}
               </span>
 
               <span>{new Date(item.date).toLocaleString()}</span>
