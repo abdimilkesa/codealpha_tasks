@@ -1,235 +1,320 @@
-# AI Music Generator (CodeAlpha Task 2)
+# 🎵 MusicStudio — AI Music Generator
 
-An end-to-end deep learning system that learns musical patterns from classical piano MIDI performances (**MAESTRO v3.0.0**) using a stacked **LSTM neural network** and generates new polyphonic compositions exported as valid **MIDI (`.mid`)** and playable **WAV (`.wav`)** audio, complete with an interactive **Streamlit** web application.
+<div align="center">
 
-![Training and Validation Curves](models/training_curves.png)
+**Create original music from a simple text description.**
+
+[![Python](https://img.shields.io/badge/Python-3.12+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Starlette](https://img.shields.io/badge/Starlette-Web%20Server-8A2BE2)](https://www.starlette.io/)
+[![MusicGen](https://img.shields.io/badge/MusicGen-Replicate-FF4F00)](https://replicate.com/)
+[![License](https://img.shields.io/badge/License-Educational-blue)](#license)
+
+**MusicStudio** is a polished browser-based music generator built for **CodeAlpha Task 2**.
+
+Describe the music you want, choose a style and duration, then listen to and manage your generated tracks.
+
+</div>
 
 ---
 
-## Objectives
+## ✨ What You Can Do
 
-1. Load and validate a real-world MIDI dataset (`1,276` classical piano performances).
-2. Preprocess expressive note events (`pitch`, `step`, `duration`, `velocity`) into fixed-length sequences respecting official train/validation splits.
-3. Build and train a CPU-friendly multi-output stacked **LSTM** neural network with TensorFlow/Keras.
-4. Generate original musical sequences using temperature-based categorical sampling.
-5. Export and validate generated compositions as Standard MIDI Files (`.mid`) and playable `.wav` audio.
-6. Provide an interactive **Streamlit** interface for composing, visualizing, downloading, and listening to generated pieces.
+- 🎼 Generate music from a natural-language prompt
+- 🎨 Choose from **6 music styles**
+- ⏱️ Create tracks from **3 to 30 seconds**
+- ▶️ Play generated WAV audio in the browser
+- 📁 Rename, duplicate, and delete compositions
+- 🎛️ Use a live mixer and audio effects
+- 🎹 Play notes with the interactive MIDI pad
+- ☁️ Import your own audio files
+- 🌙 Switch between dark and light themes
 
 ---
 
-## Technologies Used
+## 🎨 Available Music Styles
 
-| Category | Tools |
+| Style | Mood / Character |
 |---|---|
-| Language | Python 3.14 |
-| Deep Learning | TensorFlow `2.22.0`, Keras `3.16.0` |
-| Numerical & Data | NumPy, Pandas |
-| MIDI Processing | `pretty_midi`, `mido`, `music21` |
-| Visualization | Matplotlib |
-| Web UI | Streamlit |
-| Experimentation | Jupyter Notebook (`ipykernel`, `jupyter`) |
+| **Cinematic** | Wide, dramatic, emotional, orchestral feeling |
+| **Lo-fi Hip-Hop** | Relaxed, dusty, mellow, nighttime groove |
+| **Afrobeat** | Bright, rhythmic, energetic, danceable |
+| **Ambient** | Soft, spacious, dreamy, atmospheric |
+| **Acoustic Folk** | Warm, natural, fingerpicked, nostalgic |
+| **Electronic** | Fast, bright, punchy, festival-ready |
 
-> **Audio rendering note:** External binaries such as FluidSynth, TiMidity++, FFmpeg, or MuseScore are not required. The project renders playable 16-bit PCM `.wav` previews directly using `pretty_midi.synthesize()` with a warm harmonic waveform (and automatically uses FluidSynth if you later install it and pass a `.sf2` SoundFont).
-
----
-
-## Project Architecture
-
-```text
-Task_2/
-├── backend/
-│   ├── __init__.py
-│   ├── server.py                       # Starlette API + dashboard server
-│   └── src/
-│       ├── __init__.py
-│       ├── data_loader.py              # Dataset audit & fast pretty_midi note extraction
-│       ├── preprocessing.py            # Sequence windowing, official split & caching
-│       ├── model.py                    # Multi-output stacked LSTM (Keras Functional API)
-│       ├── train.py                    # Training loop, checkpoints, early stopping & plots
-│       ├── generate.py                 # Autoregressive temperature-sampled generation
-│       └── midi_export.py              # MIDI writer, validator & WAV renderer
-├── frontend/
-│   ├── app.py                          # Streamlit web application
-│   └── index.html                      # MusicStudio dashboard UI
-├── dataset/
-│   ├── midi_files/maestro-v3.0.0/      # Original 1,276 MIDI files (kept unchanged, git-ignored)
-│   └── processed/
-│       ├── dataset_audit.json          # Full validation summary of all 1,276 files
-│       ├── music_sequences.npz         # Cached LSTM training/validation sequences & seeds
-│       └── preprocessing_config.json   # Exact shapes, parameters, and split metadata
-├── models/
-│   ├── best_music_model.keras          # Best checkpoint saved during training
-│   ├── training_history.json           # Epoch-by-epoch metrics
-│   └── training_curves.png             # Loss, accuracy, and timing plots
-├── notebooks/
-│   └── music_generation_training.ipynb # Interactive exploration & generation notebook
-├── generated_music/                    # Exported .mid, .wav & piano-roll plots
-├── requirements.txt
-├── .gitignore
-└── README.md
-```
+Each style uses a different tempo, rhythm, scale, chord progression, and sound balance.
 
 ---
 
-## Dataset Description
+## 🖥️ How to Use the Website
 
-The project uses the existing **MAESTRO v3.0.0** dataset inside `dataset/midi_files/maestro-v3.0.0/`:
+1. Start the server.
+2. Open **http://127.0.0.1:8501**.
+3. Click **Generate Music**.
+4. Enter an optional track title.
+5. Write your music prompt.
+6. Select a **Music Style**.
+7. Choose a duration.
+8. Click **Generate**.
+9. Play the new track from **Recent Compositions**.
 
-- **Total MIDI files found:** `1,276` (`.midi`, years `2004–2018`, `80.64 MB`)
-- **Validation audit (`mido`):** `1,276` valid files, `0` empty, `0` corrupted
-- **Composers:** `60` classical composers (top: Chopin `201`, Schubert `186`, Beethoven `146`, Bach `145`, Liszt `131`)
-- **Total audio duration:** `198.7 hours`
-- **Official splits:** `train`: `962`, `validation`: `137`, `test`: `177`
+### Example Prompt
 
-### Note Representation
+> High-energy electronic dance music with fast driving beats, punchy bass, bright synth hooks, energetic risers, explosive drops, rhythmic percussion, and a powerful festival atmosphere.
 
-Each note event is encoded as four features sorted chronologically by `(start, pitch)`:
+**Track title:** `Electric Surge`
 
-- **`pitch`** (`int`, `0–127`): Discrete MIDI pitch ID fed into a learned `Embedding(128, 32)` and predicted categorically via `softmax` + `SparseCategoricalCrossentropy`.
-- **`step`** (`float`, `0.0–1.5s`): Time gap since the previous note onset (`0.0` indicates simultaneous chord notes, allowing polyphonic piano generation).
-- **`duration`** (`float`, `0.03–2.0s`): Length of the note in seconds.
-- **`velocity`** (`float`, `0.0–1.0`): Normalized loudness (`velocity / 127.0`).
+### More Prompt Examples
+
+<details>
+<summary><strong>🎬 Cinematic</strong></summary>
+
+> Epic cinematic orchestra with powerful drums, soaring strings, brass crescendos, dramatic tension, and a heroic finale.
+
+</details>
+
+<details>
+<summary><strong>🌙 Lo-fi Hip-Hop</strong></summary>
+
+> Relaxing lo-fi hip-hop beat with dusty drums, warm vinyl crackle, mellow Rhodes piano, soft bass, and a sleepy nighttime mood.
+
+</details>
+
+<details>
+<summary><strong>🥁 Afrobeat</strong></summary>
+
+> Energetic Afrobeat groove with punchy drums, bright percussion, funky guitar riffs, deep bass, and joyful rhythmic layers.
+
+</details>
+
+<details>
+<summary><strong>🌌 Ambient</strong></summary>
+
+> Dreamy ambient electronic music with soft synth pads, shimmering arpeggios, distant echoes, slow evolution, and a peaceful space-like atmosphere.
+
+</details>
+
+<details>
+<summary><strong>🌾 Acoustic Folk</strong></summary>
+
+> Warm acoustic folk song with fingerpicked guitar, gentle flute, light percussion, natural ambience, and a nostalgic countryside feeling.
+
+</details>
 
 ---
 
-## Model & Verified Training Results
+## 🚀 Quick Start
 
-**Architecture (`src/model.py`):**
-
-- `pitch_input` `(40,)` → `Embedding(128, 32)`
-- `timing_input` `(40, 3)` (`[step, duration, velocity]`)
-- `Concatenate` → `LSTM(128, return_sequences=True)` → `Dropout(0.25)` → `LSTM(128)` → `Dropout(0.25)` → `Dense(128, relu)` → `Dropout(0.20)`
-- Multi-task heads (all built-in Keras layers/losses, zero custom objects required to reload):
-  - `pitch`: `Dense(128, softmax)` — `SparseCategoricalCrossentropy` (weight `1.0`)
-  - `step`: `Dense(1, softplus)` — `Huber` (weight `2.0`)
-  - `duration`: `Dense(1, softplus)` — `Huber` (weight `1.5`)
-  - `velocity`: `Dense(1, sigmoid)` — `MeanSquaredError` (weight `0.5`)
-
-**Verified run on CPU (8 cores, Windows 11):**
-
-- Preprocessed subset: `60` official `train` files (`87,250` notes → `21,215` sequences) and `15` official `validation` files (`21,902` notes → `5,327` sequences), `0` skipped, observed pitches `21–103` (`82` unique pitches).
-- Schedule: `epochs=15`, `batch_size=64`, `Adam(lr=1e-3)` with `ReduceLROnPlateau` and `EarlyStopping(patience=4)`.
-- **Best epoch:** `12 / 15` (restored via `ModelCheckpoint` & `EarlyStopping`)
-- **Best validation loss:** `3.6669`
-- **Best validation pitch accuracy:** `7.02%` (vs. ~`0.8%–1.2%` random baseline across 82–128 pitches; train pitch accuracy reached `15.50%`)
-
----
-
-## Installation & Setup
-
-Activate the existing virtual environment and install dependencies:
+### 1. Open the project folder
 
 ```powershell
+cd "C:\Users\Hp\Desktop\Code with Abdi\codealpha_tasks\Task_2"
+```
+
+### 2. Create and activate a virtual environment
+
+```powershell
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
 ```
 
-*(If running in a clean folder, create a virtual environment first with `python -m venv .venv`.)*
-
----
-
-## Usage Commands
-
-### 1. Audit the MIDI Dataset (Optional)
+### 3. Install dependencies
 
 ```powershell
-.\.venv\Scripts\python.exe -m backend.src.data_loader
+pip install -r backend/requirements.txt
 ```
 
-### 2. Preprocess MIDI Files into Sequences
-
-Default fast CPU configuration (60 train + 15 val files from MAESTRO official splits):
-
-```powershell
-.\.venv\Scripts\python.exe -m backend.src.preprocessing
-```
-
-Optional customization flags:
-
-```powershell
-.\.venv\Scripts\python.exe -m backend.src.preprocessing --composer Chopin --max-train-files 80 --max-val-files 20 --seq-len 40 --stride 4
-```
-
-### 3. Train the LSTM Model
-
-```powershell
-.\.venv\Scripts\python.exe -m backend.src.train --epochs 15 --batch-size 64 --patience 4
-```
-
-Outputs `models/best_music_model.keras`, `models/training_history.json`, and `models/training_curves.png`.
-
-### 4. Generate Music (CLI)
-
-```powershell
-.\.venv\Scripts\python.exe -m backend.src.generate --num-notes 120 --temperature 1.0 --random-seed 42 --output-name my_piece
-```
-
-### 5. Launch the Streamlit Web App
-
-```powershell
-.\.venv\Scripts\streamlit.exe run frontend/app.py
-```
-
-Open the local URL shown in your terminal (usually `http://localhost:8501`).
-
-### 6. Launch the MusicStudio Dashboard
+### 4. Run MusicStudio
 
 ```powershell
 .\.venv\Scripts\python.exe -m backend.server
 ```
 
-This serves `frontend/index.html` and the backend API at `http://127.0.0.1:8501`.
+Open:
 
-### 7. Host the Music Engine Online on Render
+```text
+http://127.0.0.1:8501
+```
 
-The repository includes a Render Blueprint (`render.yaml`) that deploys the
-MusicStudio server as an online generation engine.
+> The server must stay running while you use the website.
 
-1. Push this repository to GitHub.
-2. In Render, choose **New > Blueprint** and select the repository.
-3. Deploy the `sonicai-engine` service.
-4. Use the generated Render URL as the engine address.
+---
 
-To have the local Streamlit launcher connect to the hosted engine instead of
-starting a local backend:
+## 🔑 Optional Replicate MusicGen
+
+MusicStudio can use **Replicate MusicGen** when a valid token and account credit are available.
+
+Create a `.env` file in the project root:
+
+```env
+REPLICATE_API_TOKEN=your_replicate_token_here
+```
+
+You can copy the example:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+After changing `.env`, restart the server.
+
+### Automatic Local Fallback
+
+If Replicate is unavailable, the token is missing, or the account has no credit, MusicStudio automatically creates a local style-based WAV track. This means the website remains usable without an external API.
+
+---
+
+## 🧭 Website Navigation
+
+| Page | Purpose |
+|---|---|
+| **Dashboard** | Overview, recent tracks, quick actions, and playback |
+| **My Compositions** | Browse, play, rename, duplicate, and delete tracks |
+| **AI Studio** | Generate tracks directly from the studio |
+| **MIDI Library** | Browse music-library content |
+| **Audio FX** | Control live audio effects |
+| **Profile** | Project and student information |
+
+### Quick Actions
+
+- **Compose AI Track** — Open the generation form
+- **Play MIDI Pad** — Play browser-generated keyboard notes
+- **Import Audio** — Upload a local audio file
+- **Open AI Studio** — Go to the generation studio
+
+---
+
+## 🏗️ Project Structure
+
+```text
+Task_2/
+├── app.py                    # Streamlit launcher for the dashboard
+├── backend/
+│   ├── server.py             # Starlette server, API, styles, and WAV fallback
+│   ├── src/
+│   │   ├── data_loader.py    # MAESTRO dataset audit
+│   │   ├── preprocessing.py  # Sequence preparation
+│   │   ├── model.py          # Stacked LSTM model
+│   │   ├── train.py          # Training and checkpoints
+│   │   ├── generate.py       # LSTM music generation
+│   │   └── midi_export.py    # MIDI and WAV export
+│   ├── notebooks/            # Training notebook
+│   ├── requirements.txt      # Website dependencies
+│   └── deploy_requirements.txt
+├── frontend/
+│   └── index.html            # MusicStudio browser interface
+├── generated_music/          # Generated WAV, MP3, MIDI, and metadata
+├── backend/models/           # Training history and curves
+├── render.yaml
+└── README.md
+```
+
+---
+
+## ⚙️ How Generation Works
+
+### Online Generation
+
+When Replicate is configured:
+
+1. The browser sends the prompt, style, title, and duration.
+2. The server sends the prompt to Replicate MusicGen.
+3. The server waits for generation to finish.
+4. The generated MP3 is downloaded into `generated_music/`.
+5. The browser adds it to the composition library.
+
+### Local Fallback
+
+When online generation is unavailable:
+
+1. The selected style is mapped to a preset.
+2. The preset determines tempo, scale, chords, rhythm, and sound balance.
+3. A unique WAV file is synthesized from the prompt and style.
+4. Metadata is saved beside the WAV file.
+5. The track becomes available in the browser.
+
+---
+
+## 🧠 Original LSTM Research System
+
+The project also includes the original deep-learning music pipeline:
+
+- MAESTRO v3.0.0 MIDI dataset
+- Expressive note events: pitch, step, duration, and velocity
+- Multi-output stacked LSTM model
+- Temperature-based sequence generation
+- MIDI and WAV export
+- Training curves and model checkpoints
+
+The LSTM workflow is available in `backend/src/`. It is separate from the browser's Replicate/local fallback generation.
+
+### Run the LSTM CLI
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.src.generate `
+  --num-notes 120 `
+  --temperature 1.0 `
+  --random-seed 42 `
+  --output-name my_piece
+```
+
+---
+
+## 🌐 Streamlit Launcher
+
+The project also includes a Streamlit wrapper:
+
+```powershell
+.\.venv\Scripts\streamlit.exe run app.py
+```
+
+The launcher starts the MusicStudio server and displays it inside Streamlit.
+
+To connect it to a hosted MusicStudio server:
 
 ```powershell
 $env:SONICAI_BACKEND_URL = "https://your-service.onrender.com"
 .\.venv\Scripts\streamlit.exe run app.py
 ```
 
-The Render service uses the checked-in trained model and processed seed data,
-so the local machine does not need those large runtime artifacts. The
-`standard` plan is recommended because TensorFlow needs more memory than
-Render's free tier typically provides.
+---
 
-### 8. Open the Experimentation Notebook
+## 🛠️ Troubleshooting
 
-```powershell
-.\.venv\Scripts\jupyter.exe notebook notebooks/music_generation_training.ipynb
-```
+### The page does not load
+
+- Confirm the server is running.
+- Open **http://127.0.0.1:8501**.
+- Check that port `8501` is not already in use.
+
+### Generation returns an error
+
+- Check the prompt is not empty.
+- Keep the duration between **3 and 30 seconds**.
+- If Replicate returns a credit or rate-limit error, the local fallback should create a WAV track.
+
+### The audio does not play
+
+- Click the play button again to allow browser audio playback.
+- Confirm the track has a WAV or MP3 file.
+- Try a different browser if autoplay is blocked.
+
+### A browser shows a 404 error
+
+- Refresh the page.
+- Confirm `frontend/index.html` exists.
+- Restart `backend.server`.
 
 ---
 
-## Example Generated Output
+## 📄 License
 
-Verified outputs created by the trained model inside `generated_music/`:
-
-| File | Notes | Temp | Unique Pitches | Pitch Range | Duration | MIDI Check |
-|---|---:|---:|---:|---|---:|---|
-| `demo_composition_t10.mid` (+ `.wav`) | 120 | 1.0 | 42 | `42–92` | `12.56s` | Valid (2 tracks, 801 B) |
-| `demo_melodic_t08.mid` (+ `.wav`) | 160 | 0.8 | 36 | `32–85` | `20.72s` | Valid (2 tracks, 1,041 B) |
-
-![Generated Piano Roll](generated_music/demo_piano_roll.png)
+This project is an educational CodeAlpha Task 2 implementation. Use it for learning, experimentation, and personal projects.
 
 ---
 
-## Limitations & Future Improvements
+<div align="center">
 
-- **CPU-only training on native Windows:** TensorFlow >= 2.11 does not support CUDA GPUs on native Windows, so the default training run uses a 60-file subset (`87k` notes). Training on more or all `962` MAESTRO training files (e.g., via WSL2/GPU or Google Colab) will significantly improve musical coherence and long-term structure.
-- **Harmonic audio synthesis:** The zero-dependency `.wav` preview uses additive harmonic synthesis (`pretty_midi.synthesize`). Installing FluidSynth with a Grand Piano SoundFont (`.sf2`) will deliver realistic acoustic piano audio automatically.
-- **Future upgrades:**
-  - Composer or style conditioning (e.g., Bach vs. Chopin style token).
-  - Transformer/attention-based architectures for longer phrase memory.
-  - Quantized beat/bar grids and sustain pedal (CC64) modeling.
-  - Real-time chord progression constraints or MIDI seed upload inside the Streamlit UI.
+**Built with Python, Starlette, HTML, CSS, JavaScript, and AI music generation.**
+
+</div>
