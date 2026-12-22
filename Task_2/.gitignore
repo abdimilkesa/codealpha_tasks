@@ -20,3 +20,8 @@ dataset/processed/*.npz
 .DS_Store
 Thumbs.db
 .streamlit/secrets.toml
+
+# Environment variables and API secrets
+.env
+.env.*
+!.env.example

@@ -37,6 +37,20 @@ An end-to-end deep learning system that learns musical patterns from classical p
 
 ```text
 Task_2/
+├── backend/
+│   ├── __init__.py
+│   ├── server.py                       # Starlette API + dashboard server
+│   └── src/
+│       ├── __init__.py
+│       ├── data_loader.py              # Dataset audit & fast pretty_midi note extraction
+│       ├── preprocessing.py            # Sequence windowing, official split & caching
+│       ├── model.py                    # Multi-output stacked LSTM (Keras Functional API)
+│       ├── train.py                    # Training loop, checkpoints, early stopping & plots
+│       ├── generate.py                 # Autoregressive temperature-sampled generation
+│       └── midi_export.py              # MIDI writer, validator & WAV renderer
+├── frontend/
+│   ├── app.py                          # Streamlit web application
+│   └── index.html                      # MusicStudio dashboard UI
 ├── dataset/
 │   ├── midi_files/maestro-v3.0.0/      # Original 1,276 MIDI files (kept unchanged, git-ignored)
 │   └── processed/
@@ -49,16 +63,7 @@ Task_2/
 │   └── training_curves.png             # Loss, accuracy, and timing plots
 ├── notebooks/
 │   └── music_generation_training.ipynb # Interactive exploration & generation notebook
-├── src/
-│   ├── __init__.py
-│   ├── data_loader.py                  # Dataset audit & fast pretty_midi note extraction
-│   ├── preprocessing.py                # Sequence windowing, official split & caching
-│   ├── model.py                        # Multi-output stacked LSTM (Keras Functional API)
-│   ├── train.py                        # Training loop, checkpoints, early stopping & plots
-│   ├── generate.py                     # Autoregressive temperature-sampled generation
-│   └── midi_export.py                  # MIDI writer, validator & WAV renderer
 ├── generated_music/                    # Exported .mid, .wav & piano-roll plots
-├── app.py                              # Streamlit web application
 ├── requirements.txt
 ├── .gitignore
 └── README.md
@@ -128,7 +133,7 @@ pip install -r requirements.txt
 ### 1. Audit the MIDI Dataset (Optional)
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.data_loader
+.\.venv\Scripts\python.exe -m backend.src.data_loader
 ```
 
 ### 2. Preprocess MIDI Files into Sequences
@@ -136,19 +141,19 @@ pip install -r requirements.txt
 Default fast CPU configuration (60 train + 15 val files from MAESTRO official splits):
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.preprocessing
+.\.venv\Scripts\python.exe -m backend.src.preprocessing
 ```
 
 Optional customization flags:
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.preprocessing --composer Chopin --max-train-files 80 --max-val-files 20 --seq-len 40 --stride 4
+.\.venv\Scripts\python.exe -m backend.src.preprocessing --composer Chopin --max-train-files 80 --max-val-files 20 --seq-len 40 --stride 4
 ```
 
 ### 3. Train the LSTM Model
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.train --epochs 15 --batch-size 64 --patience 4
+.\.venv\Scripts\python.exe -m backend.src.train --epochs 15 --batch-size 64 --patience 4
 ```
 
 Outputs `models/best_music_model.keras`, `models/training_history.json`, and `models/training_curves.png`.
@@ -156,18 +161,49 @@ Outputs `models/best_music_model.keras`, `models/training_history.json`, and `mo
 ### 4. Generate Music (CLI)
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.generate --num-notes 120 --temperature 1.0 --random-seed 42 --output-name my_piece
+.\.venv\Scripts\python.exe -m backend.src.generate --num-notes 120 --temperature 1.0 --random-seed 42 --output-name my_piece
 ```
 
 ### 5. Launch the Streamlit Web App
 
 ```powershell
-.\.venv\Scripts\streamlit.exe run app.py
+.\.venv\Scripts\streamlit.exe run frontend/app.py
 ```
 
 Open the local URL shown in your terminal (usually `http://localhost:8501`).
 
-### 6. Open the Experimentation Notebook
+### 6. Launch the MusicStudio Dashboard
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.server
+```
+
+This serves `frontend/index.html` and the backend API at `http://127.0.0.1:8501`.
+
+### 7. Host the Music Engine Online on Render
+
+The repository includes a Render Blueprint (`render.yaml`) that deploys the
+MusicStudio server as an online generation engine.
+
+1. Push this repository to GitHub.
+2. In Render, choose **New > Blueprint** and select the repository.
+3. Deploy the `sonicai-engine` service.
+4. Use the generated Render URL as the engine address.
+
+To have the local Streamlit launcher connect to the hosted engine instead of
+starting a local backend:
+
+```powershell
+$env:SONICAI_BACKEND_URL = "https://your-service.onrender.com"
+.\.venv\Scripts\streamlit.exe run app.py
+```
+
+The Render service uses the checked-in trained model and processed seed data,
+so the local machine does not need those large runtime artifacts. The
+`standard` plan is recommended because TensorFlow needs more memory than
+Render's free tier typically provides.
+
+### 8. Open the Experimentation Notebook
 
 ```powershell
 .\.venv\Scripts\jupyter.exe notebook notebooks/music_generation_training.ipynb

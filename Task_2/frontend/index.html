@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MusicStudio — AI Music Generator Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+            colors: {
+              obsidian: "#0b0914",
+              panel: "#131020",
+              card: "#171327",
+              violetBrand: "#7c3aed",
+              violetGlow: "#8b5cf6",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      :root {
+        --bg-main: #0b0914;
+        --bg-sidebar: #100d1c;
+        --bg-card: #171327;
+        --bg-card-hover: #1e1833;
+        --border-subtle: rgba(139, 92, 246, 0.16);
+        --text-main: #f5f3ff;
+        --text-muted: #9d94b8;
+      }
+      html.light-theme {
+        --bg-main: #f4f2fa;
+        --bg-sidebar: #ffffff;
+        --bg-card: #ffffff;
+        --bg-card-hover: #f0ecfc;
+        --border-subtle: rgba(124, 58, 237, 0.18);
+        --text-main: #140f26;
+        --text-muted: #5c5475;
+      }
+      body {
+        background-color: var(--bg-main);
+        color: var(--text-main);
+        font-family: "Inter", system-ui, sans-serif;
+        overflow-x: hidden;
+      }
+      .studio-card {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: 1rem;
+        transition: background-color 0.2s ease, border-color 0.2s ease,
+          transform 0.15s ease;
+      }
+      .studio-sidebar {
+        background-color: var(--bg-sidebar);
+        border-right: 1px solid var(--border-subtle);
+      }
+      .text-muted-studio {
+        color: var(--text-muted);
+      }
+
+      input[type="range"].fader-vert {
+        writing-mode: vertical-lr;
+        direction: rtl;
+        appearance: none;
+        -webkit-appearance: none;
+        width: 18px;
+        height: 112px;
+        background: transparent;
+        cursor: pointer;
+      }
+      input[type="range"].fader-vert::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 20px;
+        height: 12px;
+        border-radius: 6px;
+        background: #ffffff;
+        border: 2px solid var(--fader-color, #8b5cf6);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+        cursor: grab;
+      }
+      input[type="range"].fader-vert::-webkit-slider-thumb:active {
+        cursor: grabbing;
+        transform: scale(1.08);
+      }
+
+      .eq-bar {
+        animation: eqPulse 0.9s ease-in-out infinite alternate;
+      }
+      .eq-bar:nth-child(2) {
+        animation-delay: 0.15s;
+      }
+      .eq-bar:nth-child(3) {
+        animation-delay: 0.3s;
+      }
+      .eq-bar:nth-child(4) {
+        animation-delay: 0.45s;
+      }
+      .eq-paused .eq-bar {
+        animation-play-state: paused;
+        opacity: 0.45;
+      }
+      @keyframes eqPulse {
+        from {
+          transform: scaleY(0.35);
+        }
+        to {
+          transform: scaleY(1);
+        }
+      }
+
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(139, 92, 246, 0.35);
+        border-radius: 999px;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex selection:bg-violet-600 selection:text-white">
+    <!-- Real HTML5 Audio Element wired into Web Audio EQ & Gain -->
+    <audio id="realAudio" preload="metadata" crossorigin="anonymous"></audio>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div
+      id="sidebarBackdrop"
+      onclick="toggleMobileSidebar(false)"
+      class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden"
+    ></div>
+
+    <!-- Left Sidebar -->
+    <aside
+      id="sidebar"
+      class="studio-sidebar fixed lg:sticky top-0 left-0 z-40 h-screen w-[248px] shrink-0 flex flex-col justify-between p-4 transition-transform duration-200 -translate-x-full lg:translate-x-0"
+    >
+      <div>
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between px-2 py-2 mb-5">
+          <button
+            onclick="navigateTo('dashboard')"
+            class="flex items-center gap-2.5 text-left group"
+          >
+            <svg class="w-8 h-8" viewBox="0 0 36 36" fill="none">
+              <rect x="2" y="13" width="4" height="10" rx="2" fill="#8b5cf6" />
+              <rect x="9" y="7" width="4" height="22" rx="2" fill="#a855f7" />
+              <rect x="16" y="3" width="4" height="30" rx="2" fill="#c084fc" />
+              <rect x="23" y="9" width="4" height="18" rx="2" fill="#8b5cf6" />
+              <rect x="30" y="14" width="4" height="8" rx="2" fill="#6366f1" />
+            </svg>
+            <span class="text-xl font-bold tracking-tight"
+              >Music<span class="text-violet-400">Studio</span></span
+            >
+          </button>
+          <button
+            onclick="toggleMobileSidebar(false)"
+            class="lg:hidden p-1.5 rounded-lg hover:bg-white/10 text-muted-studio"
+            aria-label="Close menu"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- Navigation -->
+        <nav id="navList" class="space-y-1" aria-label="Main Navigation"></nav>
+      </div>
+
+      <!-- Bottom Sidebar: Model Card + Theme Toggle -->
+      <div class="space-y-3 pt-4">
+        <div
+          class="p-4 rounded-2xl bg-gradient-to-b from-violet-950/70 to-[#171327] border border-violet-500/25 text-center"
+        >
+          <div
+            class="w-9 h-9 mx-auto mb-2 rounded-xl bg-violet-500/20 text-violet-300 flex items-center justify-center"
+          >
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path
+                d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"
+              />
+            </svg>
+          </div>
+          <h3 class="font-semibold text-sm">AI Composer</h3>
+          <p id="sidebarModelHint" class="text-xs text-muted-studio mt-1 mb-3">
+            Create original music from a simple description.
+          </p>
+          <button
+            onclick="openModal('generateModal')"
+            class="w-full py-2 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold transition shadow-lg shadow-violet-600/30"
+          >
+            Compose Track
+          </button>
+        </div>
+
+        <!-- Theme Switch -->
+        <div
+          class="flex items-center justify-between px-3 py-2 rounded-xl studio-card"
+        >
+          <span class="text-xs" title="Light Mode">☀️</span>
+          <button
+            id="themeToggleBtn"
+            onclick="toggleTheme()"
+            class="relative w-12 h-6 rounded-full bg-violet-600 transition p-0.5"
+            aria-label="Toggle theme"
+          >
+            <span
+              id="themeThumb"
+              class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-6 transition-transform"
+            ></span>
+          </button>
+          <span class="text-xs" title="Dark Mode">🌙</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Shell -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Bar -->
+      <header
+        class="sticky top-0 z-20 backdrop-blur-md bg-[var(--bg-main)]/85 border-b border-[var(--border-subtle)] px-4 sm:px-7 py-3.5 flex items-center justify-between gap-4"
+      >
+        <div class="flex items-center gap-3 flex-1 max-w-xl relative">
+          <button
+            onclick="toggleMobileSidebar(true)"
+            class="lg:hidden p-2 rounded-xl studio-card text-muted-studio"
+            aria-label="Open menu"
+          >
+            ☰
+          </button>
+          <div class="relative flex-1">
+            <svg
+              class="w-4 h-4 text-muted-studio absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" />
+            </svg>
+            <input
+              id="globalSearch"
+              type="text"
+              oninput="handleSearch(this.value)"
+              onfocus="handleSearch(this.value)"
+              placeholder="Search compositions, instruments, tools..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl studio-card text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/60 placeholder:text-[var(--text-muted)]"
+            />
+            <div
+              id="searchResults"
+              class="hidden absolute left-0 right-0 mt-2 studio-card shadow-2xl p-2 z-50 max-h-72 overflow-y-auto"
+            ></div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 sm:gap-4">
+          <!-- Notifications -->
+          <div class="relative">
+            <button
+              onclick="toggleNotifications()"
+              class="relative p-2.5 rounded-xl studio-card hover:bg-[var(--bg-card-hover)] transition"
+              aria-label="Notifications"
+            >
+              <svg
+                class="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              <span
+                id="notifBadge"
+                class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center"
+                >0</span
+              >
+            </button>
+            <div
+              id="notifPopover"
+              class="hidden absolute right-0 mt-2 w-80 studio-card shadow-2xl p-3 z-50"
+            >
+              <div
+                class="flex items-center justify-between pb-2 mb-2 border-b border-[var(--border-subtle)]"
+              >
+                <span class="text-sm font-semibold">Activity</span>
+                <button
+                  onclick="markAllRead()"
+                  class="text-xs text-violet-400 hover:underline"
+                >
+                  Mark all read
+                </button>
+              </div>
+              <div id="notifList" class="space-y-2 text-xs"></div>
+            </div>
+          </div>
+
+          <!-- Profile Pill -->
+          <button
+            onclick="navigateTo('profile')"
+            class="flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-full studio-card hover:bg-[var(--bg-card-hover)] transition"
+          >
+            <div
+              class="w-8 h-8 rounded-full bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white text-xs font-bold flex items-center justify-center ring-2 ring-violet-500/40"
+            >
+              AM
+            </div>
+            <span class="hidden sm:inline text-sm font-medium">Abdi Milki</span>
+            <svg
+              class="w-4 h-4 text-muted-studio"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic View Container -->
+      <main
+        id="appView"
+        class="flex-1 p-4 sm:p-7 space-y-6 max-w-[1440px] w-full mx-auto"
+      >
+        <div class="studio-card p-10 text-center text-muted-studio">
+          Loading MusicStudio...
+        </div>
+      </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div
+      id="toastContainer"
+      class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"
+    ></div>
+
+    <!-- Modals -->
+    <div
+      id="modalBackdrop"
+      onclick="closeAllModals()"
+      class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4"
+    >
+      <!-- Generate AI Music Modal -->
+      <div
+        id="generateModal"
+        onclick="event.stopPropagation()"
+        class="hidden w-full max-w-md studio-card p-6 space-y-4"
+      >
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-lg font-bold">Generate AI Composition</h3>
+            <p class="text-xs text-muted-studio">
+              Describe the music you want to create
+            </p>
+          </div>
+          <button
+            onclick="closeAllModals()"
+            class="text-muted-studio hover:text-white"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-muted-studio mb-1"
+              >Track Title (optional)</label
+            >
+            <input
+              id="genTitle"
+              type="text"
+              placeholder="e.g. Nocturne in Violet"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-sm focus:outline-none focus:ring-2 focus:ring-violet-500"
+            />
+          </div>
+          <div>
+            <label class="block text-xs text-muted-studio mb-1"
+              >Music Prompt</label
+            >
+            <textarea
+              id="genPrompt"
+              rows="4"
+              placeholder="A warm cinematic piano piece with soft strings..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 resize-none"
+            ></textarea>
+          </div>
+          <div>
+            <label class="block text-xs text-muted-studio mb-1"
+              >Music Style</label
+            >
+            <select
+              id="genStyle"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-sm"
+            >
+              <option value="cinematic">Cinematic</option>
+              <option value="lo-fi">Lo-fi Hip-Hop</option>
+              <option value="afrobeat">Afrobeat</option>
+              <option value="ambient">Ambient</option>
+              <option value="acoustic">Acoustic Folk</option>
+              <option value="electronic">Electronic</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-muted-studio mb-1"
+              >Duration:
+              <span id="genDurationLbl" class="font-bold text-violet-400"
+                >8 seconds</span
+              ></label
+            >
+            <input
+              id="genDuration"
+              type="range"
+              min="3"
+              max="30"
+              step="1"
+              value="8"
+              oninput="document.getElementById('genDurationLbl').textContent=this.value+' seconds'"
+              class="w-full accent-violet-500 mt-2"
+            />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            onclick="closeAllModals()"
+            class="px-4 py-2 rounded-xl studio-card text-sm"
+          >
+            Cancel
+          </button>
+          <button
+            id="modalGenBtn"
+            onclick="submitGenerateFromModal()"
+            class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold flex items-center gap-2"
+          >
+            <span>✨ Generate</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- MIDI Modal -->
+      <div
+        id="midiModal"
+        onclick="event.stopPropagation()"
+        class="hidden w-full max-w-lg studio-card p-6 space-y-4"
+      >
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold">Interactive MIDI Pad &amp; Keys</h3>
+          <button
+            onclick="closeAllModals()"
+            class="text-muted-studio hover:text-white"
+          >
+            ✕
+          </button>
+        </div>
+        <p class="text-xs text-muted-studio">
+          Click or tap keys to synthesize real-time Web Audio notes.
+        </p>
+        <div id="midiKeys" class="grid grid-cols-4 sm:grid-cols-8 gap-2"></div>
+      </div>
+    </div>
+
+    <!-- Hidden Local Audio Import -->
+    <input
+      id="audioFileInput"
+      type="file"
+      accept="audio/*"
+      class="hidden"
+      onchange="handleLocalAudioImport(this)"
+    />
+
+    <script>
+      const NAV_ITEMS = [
+        { id: "dashboard", label: "Dashboard", icon: "grid" },
+        { id: "projects", label: "My Compositions", icon: "folder" },
+        { id: "studio", label: "AI Studio", icon: "headphones" },
+        { id: "samples", label: "MIDI Library", icon: "wave" },
+        { id: "effects", label: "Audio FX", icon: "sliders" },
+        { id: "profile", label: "Profile", icon: "user" },
+      ];
+
+      const state = {
+        view: "dashboard",
+        theme: "dark",
+        chartMetric: "loss",
+        mixerBus: "Master",
+        bpm: 120,
+        isPlaying: false,
+        shuffle: false,
+        repeat: false,
+        trackIndex: 0,
+        currentTime: 0,
+        duration: 0,
+        isGenerating: false,
+        projectFilter: "All",
+        activeStudioStem: null,
+        activeStudioEvents: [],
+        activeStudioMeta: null,
+        backend: null,
+        compositions: [],
+        localTracks: [],
+        genParams: {
+          prompt: "",
+          duration: 8,
+          style: "cinematic",
+        },
+        notifications: [
+          {
+            id: 1,
+            text: "MusicStudio is ready to create.",
+            time: "Now",
+            unread: true,
+          },
+          {
+            id: 2,
+            text: "All 1,276 MIDI files validated (0 corrupted).",
+            time: "Audit",
+            unread: true,
+          },
+        ],
+        mixer: [
+          {
+            id: "Master",
+            color: "#8b5cf6",
+            value: 85,
+            mute: false,
+            solo: false,
+            icon: "🔊",
+          },
+          {
+            id: "Bass",
+            color: "#3b82f6",
+            value: 55,
+            mute: false,
+            solo: false,
+            icon: "🎸",
+          },
+          {
+            id: "Mids",
+            color: "#10b981",
+            value: 52,
+            mute: false,
+            solo: false,
+            icon: "🎹",
+          },
+          {
+            id: "Treble",
+            color: "#f59e0b",
+            value: 58,
+            mute: false,
+            solo: false,
+            icon: "✨",
+          },
+          {
+            id: "Warmth",
+            color: "#ec4899",
+            value: 65,
+            mute: false,
+            solo: false,
+            icon: "🎚️",
+          },
+        ],
+        effects: [
+          {
+            key: "eq",
+            name: "3-Band Tone EQ",
+            enabled: true,
+            param: "Bass / Mid / Treble",
+            level: 60,
+          },
+          {
+            key: "lowpass",
+            name: "Warm Low-Pass",
+            enabled: false,
+            param: "Cutoff Frequency",
+            level: 82,
+          },
+          {
+            key: "comp",
+            name: "Dynamics Comp",
+            enabled: true,
+            param: "Threshold / Gentle",
+            level: 55,
+          },
+          {
+            key: "gain",
+            name: "Output Limiter",
+            enabled: true,
+            param: "Master Trim",
+            level: 85,
+          },
+        ],
+        sequencer: Array.from({ length: 4 }, (_, r) =>
+          Array.from(
+            { length: 8 },
+            (_, c) =>
+              (r === 0 && c % 2 === 0) ||
+              (r === 2 && c === 4) ||
+              (r === 3 && c % 4 === 2)
+          )
+        ),
+      };
+
+      // =========================================================================
+      // AUDIO ENGINE (Real HTML5 <audio> routed through Web Audio EQ + Gain)
+      // =========================================================================
+      const audioEl = document.getElementById("realAudio");
+      let audioCtx = null;
+      let sourceNode = null;
+      let gainNode = null;
+      let bassFilter = null;
+      let midFilter = null;
+      let trebleFilter = null;
+      let lpFilter = null;
+      let compNode = null;
+
+      function ensureAudioGraph() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+          sourceNode = audioCtx.createMediaElementSource(audioEl);
+          bassFilter = audioCtx.createBiquadFilter();
+          bassFilter.type = "lowshelf";
+          bassFilter.frequency.value = 220;
+          midFilter = audioCtx.createBiquadFilter();
+          midFilter.type = "peaking";
+          midFilter.frequency.value = 1000;
+          trebleFilter = audioCtx.createBiquadFilter();
+          trebleFilter.type = "highshelf";
+          trebleFilter.frequency.value = 3800;
+          lpFilter = audioCtx.createBiquadFilter();
+          lpFilter.type = "lowpass";
+          lpFilter.frequency.value = 16000;
+          compNode = audioCtx.createDynamicsCompressor();
+          gainNode = audioCtx.createGain();
+
+          sourceNode.connect(bassFilter);
+          bassFilter.connect(midFilter);
+          midFilter.connect(trebleFilter);
+          trebleFilter.connect(lpFilter);
+          lpFilter.connect(compNode);
+          compNode.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        applyAudioSettings();
+      }
+
+      function applyAudioSettings() {
+        if (!audioCtx || !gainNode) return;
+        const anySolo = state.mixer.some((ch) => ch.solo);
+        const effectiveVal = (idx) => {
+          const ch = state.mixer[idx];
+          if (ch.mute || (anySolo && !ch.solo)) return 0;
+          return ch.value;
+        };
+        const eqOn = state.effects.find((e) => e.key === "eq")?.enabled;
+        const lpOn = state.effects.find((e) => e.key === "lowpass")?.enabled;
+        const lpLevel =
+          state.effects.find((e) => e.key === "lowpass")?.level ?? 82;
+        const compOn = state.effects.find((e) => e.key === "comp")?.enabled;
+        const trimLevel =
+          state.effects.find((e) => e.key === "gain")?.level ?? 85;
+
+        const master = (effectiveVal(0) / 100) * (trimLevel / 100);
+        gainNode.gain.setTargetAtTime(master, audioCtx.currentTime, 0.04);
+
+        if (eqOn) {
+          bassFilter.gain.setTargetAtTime(
+            ((effectiveVal(1) - 50) / 50) * 10,
+            audioCtx.currentTime,
+            0.04
+          );
+          midFilter.gain.setTargetAtTime(
+            ((effectiveVal(2) - 50) / 50) * 10,
+            audioCtx.currentTime,
+            0.04
+          );
+          trebleFilter.gain.setTargetAtTime(
+            ((effectiveVal(3) - 50) / 50) * 10,
+            audioCtx.currentTime,
+            0.04
+          );
+        } else {
+          bassFilter.gain.setTargetAtTime(0, audioCtx.currentTime, 0.04);
+          midFilter.gain.setTargetAtTime(0, audioCtx.currentTime, 0.04);
+          trebleFilter.gain.setTargetAtTime(0, audioCtx.currentTime, 0.04);
+        }
+        const warmthFactor = effectiveVal(4) / 100;
+        const cutoff = lpOn
+          ? 800 + (lpLevel / 100) * 9000
+          : 12000 + warmthFactor * 8000;
+        lpFilter.frequency.setTargetAtTime(cutoff, audioCtx.currentTime, 0.05);
+        compNode.ratio.setTargetAtTime(
+          compOn ? 4 : 1,
+          audioCtx.currentTime,
+          0.05
+        );
+      }
+
+      function playTone(
+        freq,
+        duration = 0.35,
+        type = "triangle",
+        gainVal = 0.14
+      ) {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          const ctx = audioCtx || new Ctx();
+          if (!audioCtx) audioCtx = ctx;
+          if (ctx.state === "suspended") ctx.resume();
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          g.gain.setValueAtTime(0.001, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(gainVal, ctx.currentTime + 0.02);
+          g.gain.exponentialRampToValueAtTime(
+            0.0008,
+            ctx.currentTime + duration
+          );
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + duration + 0.03);
+        } catch (_) {}
+      }
+
+      function getAllTracks() {
+        return [
+          ...state.localTracks,
+          ...state.compositions.filter(
+            (c) => c.audio_url || c.mp3_url || c.wav_url
+          ),
+        ];
+      }
+
+      function currentTrack() {
+        const list = getAllTracks();
+        if (!list.length) return null;
+        if (state.trackIndex >= list.length) state.trackIndex = 0;
+        return list[state.trackIndex];
+      }
+
+      function loadTrackByIndex(idx, autoplay = false) {
+        const list = getAllTracks();
+        if (!list.length) return;
+
+        state.trackIndex = (idx + list.length) % list.length;
+        const track = list[state.trackIndex];
+        const audioUrl = track.audio_url || track.mp3_url || track.wav_url;
+
+        if (
+          audioEl.getAttribute("data-track-id") !== track.id &&
+          audioEl.getAttribute("data-track-id") !== track.stem
+        ) {
+          audioEl.src = audioUrl;
+          audioEl.setAttribute("data-track-id", track.id || track.stem);
+          state.currentTime = 0;
+          state.duration = track.duration_sec || 0;
+        }
+
+        if (autoplay) {
+          ensureAudioGraph();
+          audioEl
+            .play()
+            .then(() => {
+              state.isPlaying = true;
+              updatePlayerUI();
+            })
+            .catch(() => {
+              showToast("Click Play again to start audio");
+            });
+        }
+
+        updatePlayerUI();
+      }
+
+      function playComposition(stem) {
+        const list = getAllTracks();
+
+        const idx = list.findIndex(
+          (track) => track.stem === stem || track.id === stem
+        );
+
+        if (idx === -1) {
+          showToast("No playable audio found for this track");
+          return;
+        }
+
+        loadTrackByIndex(idx, true);
+        showToast(`Playing "${list[idx].name}"`);
+      }
+
+      function togglePlay() {
+        const track = currentTrack();
+
+        if (!track) {
+          showToast("Generate a composition first to play audio");
+          return;
+        }
+
+        ensureAudioGraph();
+
+        const audioUrl = track.audio_url || track.mp3_url || track.wav_url;
+        const trackId = track.id || track.stem;
+
+        if (audioEl.getAttribute("data-track-id") !== trackId) {
+          audioEl.src = audioUrl;
+          audioEl.setAttribute("data-track-id", trackId);
+        }
+
+        if (audioEl.paused) {
+          audioEl
+            .play()
+            .then(() => {
+              state.isPlaying = true;
+              updatePlayerUI();
+            })
+            .catch((err) => {
+              showToast(`Playback blocked: ${err.message}`);
+            });
+        } else {
+          audioEl.pause();
+          state.isPlaying = false;
+          updatePlayerUI();
+        }
+      }
+
+      function nextTrack() {
+        const list = getAllTracks();
+        if (!list.length) return;
+        const idx = state.shuffle
+          ? Math.floor(Math.random() * list.length)
+          : state.trackIndex + 1;
+        loadTrackByIndex(idx, state.isPlaying);
+        renderView();
+      }
+
+      function prevTrack() {
+        const list = getAllTracks();
+        if (!list.length) return;
+        loadTrackByIndex(state.trackIndex - 1, state.isPlaying);
+        renderView();
+      }
+
+      function scrubTrack(e) {
+        const dur = audioEl.duration || state.duration;
+        if (!dur) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const ratio = Math.max(
+          0,
+          Math.min(1, (e.clientX - rect.left) / rect.width)
+        );
+        audioEl.currentTime = ratio * dur;
+        state.currentTime = audioEl.currentTime;
+        updatePlayerUI();
+      }
+
+      audioEl.addEventListener("timeupdate", () => {
+        state.currentTime = audioEl.currentTime || 0;
+        if (isFinite(audioEl.duration) && audioEl.duration > 0)
+          state.duration = audioEl.duration;
+        updatePlayerUI();
+      });
+      audioEl.addEventListener("ended", () => {
+        if (state.repeat) {
+          audioEl.currentTime = 0;
+          audioEl.play();
+        } else {
+          nextTrack();
+        }
+      });
+      audioEl.addEventListener("pause", () => {
+        state.isPlaying = false;
+        updatePlayerUI();
+      });
+      audioEl.addEventListener("play", () => {
+        state.isPlaying = true;
+        updatePlayerUI();
+      });
+
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) sec = 0;
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${m}:${String(s).padStart(2, "0")}`;
+      }
+
+      // =========================================================================
+      // API CALLS
+      // =========================================================================
+      async function loadState() {
+        try {
+          const res = await fetch("/api/state");
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          state.backend = data;
+          state.compositions = data.compositions || [];
+
+          if (state.compositions.length && !state.activeStudioStem) {
+            await loadCompositionDetails(state.compositions[0].stem, false);
+          }
+          renderView();
+        } catch (err) {
+          document.getElementById("appView").innerHTML = `
+          <div class="studio-card p-8 text-center space-y-2">
+            <h2 class="text-xl font-bold text-rose-400">MusicStudio couldn't load</h2>
+            <p class="text-sm text-muted-studio">Please refresh the page and try again.</p>
+          </div>`;
+        }
+      }
+
+      async function loadCompositionDetails(stem, switchToStudio = false) {
+        try {
+          const res = await fetch(
+            `/api/compositions/${encodeURIComponent(stem)}`
+          );
+          if (!res.ok) return;
+          const data = await res.json();
+          state.activeStudioStem = stem;
+          state.activeStudioEvents = data.details?.events || [];
+          state.activeStudioMeta = data;
+          if (switchToStudio) {
+            navigateTo("studio");
+            playComposition(stem);
+          } else if (state.view === "studio") {
+            renderPianoRoll();
+          }
+        } catch (_) {}
+      }
+
+      async function runGeneration(params) {
+        if (state.isGenerating) return;
+        state.isGenerating = true;
+        updateGenButtons(true);
+        showToast(`Generating a ${params.duration}-second track with MusicGen...`);
+        try {
+          const res = await fetch("/api/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(params),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+          state.compositions = data.compositions || state.compositions;
+          if (state.backend?.summary) {
+            state.backend.summary.generated_count = state.compositions.length;
+            state.backend.summary.total_generated_notes =
+              state.compositions.reduce((s, c) => s + (c.note_count || 0), 0);
+          }
+          if (data.composition) {
+            state.activeStudioStem = data.composition.stem;
+            state.activeStudioEvents = data.events || [];
+            state.activeStudioMeta = {
+              stem: data.composition.stem,
+              name: data.composition.name,
+              midi_url: data.composition.midi_url,
+              wav_url: data.composition.wav_url,
+              details: {
+                note_count: 0,
+                unique_pitches: data.meta?.unique_pitches,
+                pitch_min: data.meta?.pitch_min,
+                pitch_max: data.meta?.pitch_max,
+                duration_sec: data.meta?.duration,
+                instrument: data.composition.source,
+              },
+            };
+            state.notifications.unshift({
+              id: Date.now(),
+              text: `Generated "${data.composition.name}" (${data.meta.duration} seconds).`,
+              time: "Just now",
+              unread: true,
+            });
+            renderNotifications();
+          }
+          closeAllModals();
+          showToast(
+            data.message ||
+              `Created "${data.composition?.name || "New Composition"}"!`
+          );
+          renderView();
+          if (data.composition?.wav_url) {
+            loadTrackByIndex(state.localTracks.length, true);
+          }
+        } catch (err) {
+          showToast(`Error: ${err.message}`);
+        } finally {
+          state.isGenerating = false;
+          updateGenButtons(false);
+        }
+      }
+
+      function updateGenButtons(busy) {
+        const mBtn = document.getElementById("modalGenBtn");
+        if (mBtn) {
+          mBtn.disabled = busy;
+          mBtn.innerHTML = busy
+            ? '<span class="animate-spin">⏳</span><span>Composing...</span>'
+            : "<span>✨ Generate</span>";
+        }
+        const sBtn = document.getElementById("studioGenBtn");
+        if (sBtn) {
+          sBtn.disabled = busy;
+          sBtn.innerHTML = busy
+            ? "⏳ Generating with MusicGen..."
+            : "✨ Generate New Music";
+        }
+      }
+
+      function submitGenerateFromModal() {
+        const params = {
+          title: document.getElementById("genTitle").value.trim(),
+          prompt: document.getElementById("genPrompt").value.trim(),
+          duration: Number(document.getElementById("genDuration").value),
+          style: document.getElementById("genStyle").value,
+        };
+        runGeneration(params);
+      }
+
+      async function duplicateComposition(stem) {
+        const res = await fetch(
+          `/api/compositions/${encodeURIComponent(stem)}/duplicate`,
+          { method: "POST" }
+        );
+        const data = await res.json();
+        if (res.ok) {
+          state.compositions = data.compositions;
+          if (state.backend?.summary)
+            state.backend.summary.generated_count = state.compositions.length;
+          renderView();
+          showToast("Composition duplicated");
+        } else {
+          showToast(data.error || "Duplicate failed");
+        }
+      }
+
+      async function renameComposition(stem, currentName) {
+        const next = prompt("Enter new composition title:", currentName);
+        if (!next || !next.trim()) return;
+        const res = await fetch(
+          `/api/compositions/${encodeURIComponent(stem)}/rename`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: next.trim() }),
+          }
+        );
+        const data = await res.json();
+        if (res.ok) {
+          state.compositions = data.compositions;
+          renderView();
+          showToast(`Renamed to "${next.trim()}"`);
+        } else {
+          showToast(data.error || "Rename failed");
+        }
+      }
+
+      async function deleteComposition(stem) {
+        if (
+          !confirm("Delete this MIDI & WAV composition from generated_music/?")
+        )
+          return;
+        const res = await fetch(
+          `/api/compositions/${encodeURIComponent(stem)}`,
+          { method: "DELETE" }
+        );
+        const data = await res.json();
+        if (res.ok) {
+          state.compositions = data.compositions;
+          if (state.backend?.summary)
+            state.backend.summary.generated_count = state.compositions.length;
+          if (state.activeStudioStem === stem) {
+            state.activeStudioStem = null;
+            state.activeStudioEvents = [];
+            state.activeStudioMeta = null;
+          }
+          renderView();
+          showToast("Composition deleted");
+        } else {
+          showToast(data.error || "Delete failed");
+        }
+      }
+
+      // =========================================================================
+      // NAVIGATION, THEME, MODALS & TOASTS
+      // =========================================================================
+      function escapeHtml(s) {
+        return String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            }[c])
+        );
+      }
+
+      function renderNav() {
+        const icons = {
+          grid: '<path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/>',
+          folder:
+            '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>',
+          headphones:
+            '<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>',
+          wave: '<path d="M2 12h3l2-6 4 12 3-9 2 3h6"/>',
+          sliders:
+            '<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6"/>',
+          gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+          user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+        };
+        document.getElementById("navList").innerHTML = NAV_ITEMS.map((item) => {
+          const active = state.view === item.id;
+          return `
+          <button onclick="navigateTo('${
+            item.id
+          }')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
+            active
+              ? "bg-violet-600 text-white shadow-lg shadow-violet-600/30"
+              : "text-muted-studio hover:bg-[var(--bg-card-hover)] hover:text-[var(--text-main)]"
+          }">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${
+              icons[item.icon]
+            }</svg>
+            <span>${item.label}</span>
+          </button>`;
+        }).join("");
+      }
+
+      function navigateTo(view) {
+        state.view = view;
+        renderNav();
+        renderView();
+        toggleMobileSidebar(false);
+      }
+
+      function toggleMobileSidebar(open) {
+        const sb = document.getElementById("sidebar");
+        const bd = document.getElementById("sidebarBackdrop");
+        if (open) {
+          sb.classList.remove("-translate-x-full");
+          bd.classList.remove("hidden");
+        } else {
+          sb.classList.add("-translate-x-full");
+          bd.classList.add("hidden");
+        }
+      }
+
+      function toggleTheme() {
+        const html = document.documentElement;
+        const thumb = document.getElementById("themeThumb");
+        if (state.theme === "dark") {
+          state.theme = "light";
+          html.classList.add("light-theme");
+          thumb.classList.remove("translate-x-6");
+        } else {
+          state.theme = "dark";
+          html.classList.remove("light-theme");
+          thumb.classList.add("translate-x-6");
+        }
+        renderTrainingChart();
+        renderPianoRoll();
+      }
+
+      function openModal(id) {
+        document.getElementById("modalBackdrop").classList.remove("hidden");
+        document.getElementById("modalBackdrop").classList.add("flex");
+        ["generateModal", "midiModal"].forEach((m) =>
+          document.getElementById(m).classList.add("hidden")
+        );
+        document.getElementById(id).classList.remove("hidden");
+        if (id === "midiModal") renderMidiKeys();
+      }
+
+      function closeAllModals() {
+        document.getElementById("modalBackdrop").classList.add("hidden");
+        document.getElementById("modalBackdrop").classList.remove("flex");
+      }
+
+      function showToast(msg) {
+        const el = document.createElement("div");
+        el.className =
+          "px-4 py-2.5 rounded-xl bg-violet-600 text-white text-xs font-medium shadow-xl";
+        el.textContent = msg;
+        document.getElementById("toastContainer").appendChild(el);
+        setTimeout(() => el.remove(), 3000);
+      }
+
+      function handleSearch(q) {
+        const box = document.getElementById("searchResults");
+        const query = q.trim().toLowerCase();
+        if (!query) {
+          box.classList.add("hidden");
+          return;
+        }
+        const matches = state.compositions.filter(
+          (c) =>
+            c.name.toLowerCase().includes(query) ||
+            (c.source || "").toLowerCase().includes(query) ||
+            (c.format || "").toLowerCase().includes(query)
+        );
+        box.innerHTML = `
+        <div class="text-[11px] uppercase tracking-wider text-muted-studio px-2 py-1">Generated Compositions</div>
+        ${
+          matches.length
+            ? matches
+                .map(
+                  (c) => `
+          <button onclick="loadCompositionDetails('${escapeHtml(
+            c.stem
+          )}', true);document.getElementById('searchResults').classList.add('hidden')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-violet-600/20 text-xs flex justify-between">
+            <span>▶ ${escapeHtml(c.name)}</span>
+            <span class="text-muted-studio">${c.note_count} notes · ${
+                    c.duration_sec
+                  }s</span>
+          </button>`
+                )
+                .join("")
+            : '<div class="px-2.5 py-1 text-xs text-muted-studio">No matching compositions</div>'
+        }
+      `;
+        box.classList.remove("hidden");
+      }
+
+      function toggleNotifications() {
+        document.getElementById("notifPopover").classList.toggle("hidden");
+        renderNotifications();
+      }
+
+      function renderNotifications() {
+        const unread = state.notifications.filter((n) => n.unread).length;
+        const badge = document.getElementById("notifBadge");
+        badge.textContent = unread;
+        badge.classList.toggle("hidden", unread === 0);
+        document.getElementById("notifList").innerHTML = state.notifications
+          .slice(0, 6)
+          .map(
+            (n) => `
+        <div class="p-2.5 rounded-xl ${
+          n.unread
+            ? "bg-violet-600/15 border border-violet-500/25"
+            : "bg-black/15"
+        }">
+          <p class="font-medium">${escapeHtml(n.text)}</p>
+          <span class="text-[10px] text-muted-studio">${escapeHtml(
+            n.time
+          )}</span>
+        </div>
+      `
+          )
+          .join("");
+      }
+
+      function markAllRead() {
+        state.notifications.forEach((n) => (n.unread = false));
+        renderNotifications();
+      }
+
+      function updateFader(idx, val) {
+        state.mixer[idx].value = Number(val);
+        const db =
+          val == 0 ? "-∞ dB" : `${((val / 100) * 18 - 12).toFixed(1)} dB`;
+        const readout = document.getElementById(`db-${idx}`);
+        if (readout) readout.textContent = db;
+        const fill = document.getElementById(`fader-fill-${idx}`);
+        if (fill) fill.style.height = `${state.mixer[idx].mute ? 0 : val}%`;
+        applyAudioSettings();
+      }
+
+      function toggleMute(idx) {
+        state.mixer[idx].mute = !state.mixer[idx].mute;
+        applyAudioSettings();
+        renderView();
+      }
+
+      function toggleSolo(idx) {
+        state.mixer[idx].solo = !state.mixer[idx].solo;
+        applyAudioSettings();
+        renderView();
+      }
+
+      function toggleProjectMenu(stem) {
+        document.querySelectorAll('[id^="projMenu-"]').forEach((el) => {
+          if (el.id !== `projMenu-${stem}`) el.classList.add("hidden");
+        });
+        document.getElementById(`projMenu-${stem}`)?.classList.toggle("hidden");
+      }
+
+      function handleLocalAudioImport(input) {
+        const file = input.files?.[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        state.localTracks.unshift({
+          id: `local_${Date.now()}`,
+          stem: `local_${Date.now()}`,
+          name: file.name.replace(/\.[^/.]+$/, ""),
+          instrument: "Imported Audio",
+          duration_sec: 0,
+          note_count: 0,
+          wav_url: url,
+          midi_url: null,
+        });
+        loadTrackByIndex(0, true);
+        renderView();
+        showToast(`Imported "${file.name}"`);
+      }
+
+      function renderMidiKeys() {
+        const notes = [
+          { label: "C4", freq: 261.63 },
+          { label: "D4", freq: 293.66 },
+          { label: "E4", freq: 329.63 },
+          { label: "F4", freq: 349.23 },
+          { label: "G4", freq: 392.0 },
+          { label: "A4", freq: 440.0 },
+          { label: "B4", freq: 493.88 },
+          { label: "C5", freq: 523.25 },
+        ];
+        document.getElementById("midiKeys").innerHTML = notes
+          .map(
+            (n) => `
+        <button onmousedown="playTone(${n.freq},0.55,'triangle',0.2)" class="h-24 rounded-xl bg-gradient-to-b from-white to-violet-100 text-slate-900 font-bold text-xs flex items-end justify-center pb-3 active:from-violet-600 active:to-violet-700 active:text-white transition shadow">
+          ${n.label}
+        </button>
+      `
+          )
+          .join("");
+      }
+
+      // =========================================================================
+      // VIEWS
+      // =========================================================================
+      function renderView() {
+        const container = document.getElementById("appView");
+        if (state.view === "dashboard") container.innerHTML = dashboardHTML();
+        else if (state.view === "projects")
+          container.innerHTML = projectsHTML();
+        else if (state.view === "studio") container.innerHTML = studioHTML();
+        else if (state.view === "samples") container.innerHTML = samplesHTML();
+        else if (state.view === "effects") container.innerHTML = effectsHTML();
+        else if (state.view === "profile") container.innerHTML = profileHTML();
+
+        if (state.view === "dashboard") {
+          renderTrainingChart();
+          updatePlayerUI();
+        } else if (state.view === "studio") {
+          renderPianoRoll();
+        }
+      }
+
+      function dashboardHTML() {
+        const s = state.backend?.summary || {};
+        const track = currentTrack();
+        const recent = state.compositions.slice(0, 3);
+
+        return `
+        <!-- Hero Banner with Soundwave -->
+        <section class="relative overflow-hidden rounded-2xl p-6 sm:p-7 studio-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <svg class="pointer-events-none absolute inset-0 w-full h-full opacity-55" viewBox="0 0 1200 220" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="waveGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.1"/>
+                <stop offset="45%" stop-color="#8b5cf6" stop-opacity="0.85"/>
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.65"/>
+              </linearGradient>
+            </defs>
+            ${Array.from({ length: 14 }, (_, i) => {
+              const offset = i * 6;
+              return `<path d="M 0 ${110 + offset} Q 300 ${
+                20 + offset * 1.4
+              }, 600 ${110 - offset * 0.5} T 1200 ${
+                95 + offset
+              }" fill="none" stroke="url(#waveGrad)" stroke-width="1.3"/>`;
+            }).join("")}
+          </svg>
+          <div class="relative z-10">
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Welcome back, <span class="text-violet-400">Abdi!</span> 👋</h1>
+            <p class="text-sm text-muted-studio mt-1">Describe, generate, mix, and export your own original music.</p>
+          </div>
+          <button onclick="openModal('generateModal')" class="relative z-10 self-start sm:self-auto px-5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/35 transition flex items-center gap-2">
+            <span>+</span><span>Generate Music</span>
+          </button>
+        </section>
+
+        <!-- 4 Real KPI Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          ${[
+            {
+              label: "Generated Tracks",
+              value: String(s.generated_count ?? 0),
+              delta: "WAV Audio",
+              icon: "🎵",
+              color: "text-violet-400",
+            },
+            {
+              label: "Your Library",
+              value: String(state.compositions.length),
+              delta: "Tracks",
+              icon: "🎹",
+              color: "text-sky-400",
+            },
+            {
+              label: "Latest Track",
+              value: state.compositions[0]?.name || "None",
+              delta: "Most recent",
+              icon: "🎯",
+              color: "text-emerald-400",
+            },
+            {
+              label: "Generated Duration",
+              value: `${Number(s.total_generated_duration_sec ?? 0).toFixed(0)}s`,
+              delta: "Total output",
+              icon: "📉",
+              color: "text-rose-400",
+            },
+          ]
+            .map(
+              (k) => `
+            <div class="studio-card p-5 flex items-center gap-4 hover:bg-[var(--bg-card-hover)]">
+              <div class="w-12 h-12 rounded-2xl bg-violet-500/15 flex items-center justify-center text-xl ${k.color}">${k.icon}</div>
+              <div>
+                <div class="text-2xl font-bold leading-tight">${k.value}</div>
+                <div class="text-xs text-muted-studio flex items-center gap-2 mt-0.5">
+                  <span>${k.label}</span>
+                  <span class="text-emerald-400 font-semibold">${k.delta}</span>
+                </div>
+              </div>
+            </div>
+          `
+            )
+            .join("")}
+        </section>
+
+        <!-- Middle Grid: Create Music + Now Playing -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div class="xl:col-span-7 studio-card p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-3 mb-4">
+              <h2 class="font-bold text-base flex items-center gap-2">
+                <span class="text-violet-400">✨</span><span>Create New Music</span>
+              </h2>
+              <button onclick="openModal('generateModal')" class="px-3 py-1.5 rounded-xl bg-violet-600 text-white text-xs font-semibold">Start</button>
+            </div>
+            <div class="rounded-xl bg-black/20 p-5">
+              <p class="text-sm text-muted-studio">Tell MusicStudio what you want to hear, choose a duration, and generate a complete track.</p>
+              <button onclick="openModal('generateModal')" class="mt-4 px-4 py-2 rounded-xl bg-violet-600 text-white text-xs font-semibold">Create a Track</button>
+            </div>
+          </div>
+
+          <div class="xl:col-span-5 studio-card p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2.5">
+                <button onclick="togglePlay()" class="w-9 h-9 rounded-full bg-violet-600 hover:bg-violet-500 text-white flex items-center justify-center text-sm shadow-lg shadow-violet-600/35">${
+                  state.isPlaying ? "⏸" : "▶"
+                }</button>
+                <h2 class="font-bold text-base">Now Playing</h2>
+              </div>
+              <div id="eqMeter" class="flex items-end gap-1 h-5 ${
+                state.isPlaying ? "" : "eq-paused"
+              }">
+                <span class="eq-bar w-1 h-3 bg-violet-400 rounded origin-bottom"></span>
+                <span class="eq-bar w-1 h-5 bg-violet-400 rounded origin-bottom"></span>
+                <span class="eq-bar w-1 h-4 bg-fuchsia-400 rounded origin-bottom"></span>
+                <span class="eq-bar w-1 h-5 bg-sky-400 rounded origin-bottom"></span>
+              </div>
+            </div>
+
+            ${
+              track
+                ? `
+            <div class="flex items-center gap-4">
+              <div class="w-24 h-24 rounded-2xl bg-gradient-to-br from-violet-700 via-purple-700 to-fuchsia-600 flex items-center justify-center text-3xl shrink-0 shadow-lg">🎹</div>
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-lg truncate">${escapeHtml(
+                  track.name
+                )}</div>
+                <div class="text-sm text-muted-studio truncate">${escapeHtml(
+                  track.instrument
+                )}${
+                    track.note_count ? ` · ${track.note_count} notes` : ""
+                  }</div>
+                <div onclick="scrubTrack(event)" class="mt-3 h-2 rounded-full bg-white/15 cursor-pointer overflow-hidden">
+                  <div id="progressBar" class="h-full bg-gradient-to-r from-violet-500 to-fuchsia-400 rounded-full" style="width:0%"></div>
+                </div>
+                <div class="flex justify-between text-[11px] text-muted-studio mt-1.5 font-mono">
+                  <span id="currentTimeLabel">${formatTime(
+                    state.currentTime
+                  )}</span>
+                  <span id="durationLabel">${formatTime(
+                    state.duration || track.duration_sec
+                  )}</span>
+                </div>
+              </div>
+            </div>
+            `
+                : `<div class="text-center text-sm text-muted-studio py-8">Click <strong>Generate Music</strong> to create your first track.</div>`
+            }
+
+            <div class="flex items-center justify-between px-2 pt-5">
+              <button onclick="state.shuffle=!state.shuffle;showToast(state.shuffle?'Shuffle ON':'Shuffle OFF');renderView()" class="p-2 rounded-xl ${
+                state.shuffle
+                  ? "text-violet-400 bg-violet-500/15"
+                  : "text-muted-studio hover:text-white"
+              }" title="Shuffle">🔀</button>
+              <button onclick="prevTrack()" class="p-2 rounded-xl hover:bg-white/10 text-lg" title="Previous">⏮</button>
+              <button id="playPauseBtn" onclick="togglePlay()" class="w-12 h-12 rounded-full bg-violet-600 hover:bg-violet-500 text-white flex items-center justify-center text-lg shadow-xl shadow-violet-600/40 transition">${
+                state.isPlaying ? "⏸" : "▶"
+              }</button>
+              <button onclick="nextTrack()" class="p-2 rounded-xl hover:bg-white/10 text-lg" title="Next">⏭</button>
+              <button onclick="state.repeat=!state.repeat;showToast(state.repeat?'Repeat ON':'Repeat OFF');renderView()" class="p-2 rounded-xl ${
+                state.repeat
+                  ? "text-violet-400 bg-violet-500/15"
+                  : "text-muted-studio hover:text-white"
+              }" title="Repeat">🔁</button>
+            </div>
+            ${
+              track?.midi_url
+                ? `
+              <div class="flex gap-2 mt-4 pt-3 border-t border-[var(--border-subtle)]">
+                <a href="${
+                  track.midi_url
+                }" download class="flex-1 text-center py-1.5 rounded-lg studio-card hover:bg-violet-600/20 text-xs font-semibold">⬇ Download .mid</a>
+                ${
+                  track.wav_url
+                    ? `<a href="${track.wav_url}" download="${escapeHtml(
+                        track.wav_filename || "track.wav"
+                      )}" class="flex-1 text-center py-1.5 rounded-lg studio-card hover:bg-violet-600/20 text-xs font-semibold">⬇ Download .wav</a>`
+                    : ""
+                }
+              </div>
+            `
+                : ""
+            }
+          </div>
+        </section>
+
+        <!-- Bottom Grid: Recent Compositions + Studio Mixer + Quick Actions -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-4 studio-card p-5 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-base flex items-center gap-2"><span>📁</span><span>Recent Compositions</span></h2>
+              <button onclick="navigateTo('projects')" class="text-xs font-semibold text-violet-400 hover:underline">View All →</button>
+            </div>
+            <div class="space-y-2.5">
+              ${
+                recent.length
+                  ? recent
+                      .map(
+                        (c) => `
+                <div class="relative flex items-center gap-3 p-2 rounded-xl hover:bg-[var(--bg-card-hover)] transition">
+                  <button onclick="playComposition('${escapeHtml(
+                    c.stem
+                  )}')" class="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-700/80 to-indigo-700/80 text-white flex items-center justify-center shrink-0 hover:scale-105 transition">▶</button>
+                  <div onclick="loadCompositionDetails('${escapeHtml(
+                    c.stem
+                  )}', true)" class="min-w-0 flex-1 cursor-pointer">
+                    <div class="font-semibold text-sm truncate">${escapeHtml(
+                      c.name
+                    )}</div>
+                    <div class="text-xs text-muted-studio truncate">${
+                      c.note_count
+                    } notes · ${c.duration_sec}s · ${c.updated_label}</div>
+                  </div>
+                  <button onclick="toggleProjectMenu('${escapeHtml(
+                    c.stem
+                  )}')" class="p-1.5 rounded-lg hover:bg-white/10 text-muted-studio">⋮</button>
+                  <div id="projMenu-${escapeHtml(
+                    c.stem
+                  )}" class="hidden absolute right-2 top-12 z-30 w-40 studio-card shadow-xl p-1.5 text-xs space-y-0.5">
+                    <button onclick="loadCompositionDetails('${escapeHtml(
+                      c.stem
+                    )}', true)" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-violet-600/25">Open in Studio</button>
+                    <a href="${
+                      c.midi_url
+                    }" download class="block px-2.5 py-1.5 rounded-lg hover:bg-violet-600/25">Download MIDI</a>
+                    <button onclick="duplicateComposition('${escapeHtml(
+                      c.stem
+                    )}')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-violet-600/25">Duplicate</button>
+                    <button onclick="renameComposition('${escapeHtml(
+                      c.stem
+                    )}','${escapeHtml(
+                          c.name
+                        )}')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-violet-600/25">Rename</button>
+                    <button onclick="deleteComposition('${escapeHtml(
+                      c.stem
+                    )}')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-rose-500/25 text-rose-400">Delete</button>
+                  </div>
+                </div>
+              `
+                      )
+                      .join("")
+                  : '<p class="text-xs text-muted-studio py-4 text-center">No compositions yet.</p>'
+              }
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 studio-card p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-bold text-base flex items-center gap-2"><span>🎛️</span><span>Live Audio Mixer</span></h2>
+              <select onchange="state.mixerBus=this.value;showToast('Bus: '+this.value)" class="px-3 py-1.5 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs font-medium">
+                ${["Master", "EQ Bus", "Playback"]
+                  .map(
+                    (b) =>
+                      `<option ${
+                        state.mixerBus === b ? "selected" : ""
+                      }>${b}</option>`
+                  )
+                  .join("")}
+              </select>
+            </div>
+            <div class="grid grid-cols-5 gap-2 items-end pt-2">
+              ${state.mixer
+                .map((ch, idx) => {
+                  const db =
+                    ch.value == 0
+                      ? "-∞ dB"
+                      : `${((ch.value / 100) * 18 - 12).toFixed(1)} dB`;
+                  return `
+                  <div class="flex flex-col items-center gap-2">
+                    <span id="db-${idx}" class="text-[10px] font-mono text-muted-studio">${db}</span>
+                    <div class="relative h-32 w-6 flex items-center justify-center">
+                      <div class="w-1.5 h-28 rounded-full bg-white/10 overflow-hidden flex items-end">
+                        <div id="fader-fill-${idx}" class="w-full rounded-full" style="height:${
+                    ch.mute ? 0 : ch.value
+                  }%;background:${ch.color}"></div>
+                      </div>
+                      <input type="range" min="0" max="100" value="${
+                        ch.value
+                      }" oninput="updateFader(${idx},this.value)" class="fader-vert absolute inset-0 m-auto opacity-0 hover:opacity-100 focus:opacity-100" style="--fader-color:${
+                    ch.color
+                  }" />
+                    </div>
+                    <div class="flex items-center gap-1">
+                      <button onclick="toggleMute(${idx})" class="text-sm ${
+                    ch.mute ? "opacity-40 line-through" : ""
+                  }" title="Mute/Unmute">${ch.icon}</button>
+                      <button onclick="toggleSolo(${idx})" class="text-[9px] px-1 rounded ${
+                    ch.solo
+                      ? "bg-amber-400 text-black font-bold"
+                      : "text-muted-studio hover:text-white"
+                  }" title="Solo">S</button>
+                    </div>
+                    <span class="text-[11px] font-medium">${ch.id}</span>
+                  </div>`;
+                })
+                .join("")}
+            </div>
+          </div>
+
+          <div class="lg:col-span-3 studio-card p-5 flex flex-col justify-between gap-2.5">
+            <h2 class="font-bold text-base flex items-center gap-2"><span>⚡</span><span>Quick Actions</span></h2>
+            <button onclick="openModal('generateModal')" class="w-full py-2.5 px-3.5 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/35 text-xs font-semibold flex items-center gap-3 transition">
+              <span>✨</span><span>Compose AI Track</span>
+            </button>
+            <button onclick="openModal('midiModal')" class="w-full py-2.5 px-3.5 rounded-xl bg-black/25 hover:bg-violet-600/20 border border-[var(--border-subtle)] text-xs font-semibold flex items-center gap-3 transition">
+              <span>🎹</span><span>Play MIDI Pad</span>
+            </button>
+            <button onclick="document.getElementById('audioFileInput').click()" class="w-full py-2.5 px-3.5 rounded-xl bg-black/25 hover:bg-violet-600/20 border border-[var(--border-subtle)] text-xs font-semibold flex items-center gap-3 transition">
+              <span>☁️</span><span>Import Audio</span>
+            </button>
+            <button onclick="navigateTo('studio')" class="w-full py-2.5 px-3.5 rounded-xl bg-black/25 hover:bg-violet-600/20 border border-[var(--border-subtle)] text-xs font-semibold flex items-center gap-3 transition">
+              <span>🎼</span><span>Open AI Studio</span>
+            </button>
+          </div>
+        </section>
+      `;
+      }
+
+      function projectsHTML() {
+        const list = state.compositions;
+        return `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-2xl font-extrabold">My Compositions</h1>
+            <p class="text-sm text-muted-studio">${
+              list.length
+            } saved MIDI compositions in <code>generated_music/</code></p>
+          </div>
+          <button onclick="openModal('generateModal')" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold">+ Generate New</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          ${list
+            .map(
+              (c) => `
+            <div class="studio-card p-4 space-y-3 hover:bg-[var(--bg-card-hover)]">
+              <div class="h-28 rounded-xl bg-gradient-to-br from-violet-900 via-purple-800 to-indigo-900 flex items-center justify-between p-4">
+                <div>
+                  <div class="text-2xl">🎹</div>
+                  <div class="text-[11px] text-violet-200 mt-1">${
+                    c.unique_pitches
+                  } pitches (${c.pitch_min}–${c.pitch_max})</div>
+                </div>
+                <button onclick="playComposition('${escapeHtml(
+                  c.stem
+                )}')" class="w-11 h-11 rounded-full bg-white/15 hover:bg-violet-500 text-white flex items-center justify-center transition">▶</button>
+              </div>
+              <div>
+                <div class="font-bold truncate">${escapeHtml(c.name)}</div>
+                <div class="text-xs text-muted-studio">${
+                  c.note_count
+                } notes · ${c.duration_sec}s · ${c.updated_label}</div>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="loadCompositionDetails('${escapeHtml(
+                  c.stem
+                )}', true)" class="flex-1 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold">Studio</button>
+                <a href="${
+                  c.midi_url
+                }" download class="px-3 py-2 rounded-xl studio-card text-xs font-semibold">MIDI</a>
+                <button onclick="deleteComposition('${escapeHtml(
+                  c.stem
+                )}')" class="px-3 py-2 rounded-xl studio-card text-xs text-rose-400">🗑</button>
+              </div>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+      `;
+      }
+
+      function studioHTML() {
+        const m = state.activeStudioMeta;
+        const d = m?.details || {};
+        return `
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-extrabold">AI Music Studio</h1>
+            <p class="text-sm text-muted-studio">Describe a track, generate it with MusicGen, and inspect the result</p>
+          </div>
+          <div class="flex items-center gap-2">
+            ${
+              m?.wav_url
+                ? `<button onclick="playComposition('${escapeHtml(
+                    m.stem
+                  )}')" class="px-4 py-2 rounded-xl bg-violet-600 text-white text-xs font-semibold">▶ Play Track</button>`
+                : ""
+            }
+            ${
+              m?.midi_url
+                ? `<a href="${m.midi_url}" download class="px-4 py-2 rounded-xl studio-card text-xs font-semibold">⬇ .mid</a>`
+                : ""
+            }
+          </div>
+        </div>
+
+        <!-- Inline MusicGen Generator Controls -->
+        <div class="studio-card p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+          <div class="md:col-span-6">
+            <label class="block text-xs text-muted-studio mb-1">Music Prompt</label>
+            <textarea id="stPrompt" rows="2" oninput="state.genParams.prompt=this.value" placeholder="A warm cinematic piano piece with soft strings..." class="w-full px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs resize-none">${escapeHtml(
+              state.genParams.prompt
+            )}</textarea>
+          </div>
+          <div class="md:col-span-3">
+            <label class="block text-xs text-muted-studio mb-1">Music Style</label>
+            <select onchange="state.genParams.style=this.value" class="w-full px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs">
+              <option value="cinematic" ${
+                state.genParams.style === "cinematic" ? "selected" : ""
+              }>Cinematic</option>
+              <option value="lo-fi" ${
+                state.genParams.style === "lo-fi" ? "selected" : ""
+              }>Lo-fi Hip-Hop</option>
+              <option value="afrobeat" ${
+                state.genParams.style === "afrobeat" ? "selected" : ""
+              }>Afrobeat</option>
+              <option value="ambient" ${
+                state.genParams.style === "ambient" ? "selected" : ""
+              }>Ambient</option>
+              <option value="acoustic" ${
+                state.genParams.style === "acoustic" ? "selected" : ""
+              }>Acoustic Folk</option>
+              <option value="electronic" ${
+                state.genParams.style === "electronic" ? "selected" : ""
+              }>Electronic</option>
+            </select>
+          </div>
+          <div class="md:col-span-3">
+            <label class="block text-xs text-muted-studio mb-1">Duration: <strong id="stDurationVal" class="text-violet-400">${
+              state.genParams.duration
+            }s</strong></label>
+            <input type="range" min="3" max="30" step="1" value="${
+              state.genParams.duration
+            }" oninput="state.genParams.duration=Number(this.value);document.getElementById('stDurationVal').textContent=this.value+'s'" class="w-full accent-violet-500" />
+          </div>
+          <div class="md:col-span-12">
+            <button id="studioGenBtn" onclick="runGeneration({...state.genParams})" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold shadow-lg shadow-violet-600/30">
+              ${
+                state.isGenerating
+                  ? "⏳ Generating with MusicGen..."
+                  : "✨ Generate New Music"
+              }
+            </button>
+          </div>
+        </div>
+
+        <!-- Piano Roll -->
+        <div class="studio-card p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-base">${
+                m ? escapeHtml(m.name) : "Piano Roll Preview"
+              }</h2>
+              <p class="text-xs text-muted-studio">${
+                m
+                  ? `${d.note_count ?? 0} notes · range ${d.pitch_min ?? "—"}–${
+                      d.pitch_max ?? "—"
+                    } · ${d.duration_sec ?? 0}s`
+                  : "Generate or select a composition to inspect notes"
+              }</p>
+            </div>
+            <span class="text-[11px] text-muted-studio">Color intensity = MIDI velocity</span>
+          </div>
+          <div class="relative w-full h-72">
+            <canvas id="pianoRollCanvas" class="w-full h-full"></canvas>
+          </div>
+        </div>
+
+        <!-- Step Sequencer -->
+        <div class="studio-card p-5 space-y-3 overflow-x-auto">
+          <h2 class="font-bold text-sm">Interactive 8-Step Synth Sketchpad</h2>
+          ${["Kick", "Keys", "Chime", "Hat"]
+            .map(
+              (lbl, r) => `
+            <div class="flex items-center gap-3 min-w-[600px]">
+              <div class="w-24 shrink-0 px-3 py-2 rounded-xl bg-black/25 text-xs font-semibold">${lbl}</div>
+              <div class="flex-1 grid grid-cols-8 gap-2">
+                ${state.sequencer[r]
+                  .map(
+                    (active, c) => `
+                  <button onclick="state.sequencer[${r}][${c}]=!state.sequencer[${r}][${c}];playTone(${
+                      180 + r * 95 + c * 18
+                    },0.22,'triangle',0.14);renderView()" class="h-10 rounded-xl border transition ${
+                      active
+                        ? "border-transparent text-white shadow bg-violet-600"
+                        : "border-[var(--border-subtle)] bg-black/15"
+                    }">${active ? "●" : ""}</button>
+                `
+                  )
+                  .join("")}
+              </div>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+      `;
+      }
+
+      function samplesHTML() {
+        const items = state.compositions;
+        return `
+        <div>
+          <h1 class="text-2xl font-extrabold">MIDI &amp; Audio Library</h1>
+          <p class="text-sm text-muted-studio">Stream WAV previews or download Standard MIDI Files from <code>generated_music/</code></p>
+        </div>
+        <div class="space-y-3">
+          ${
+            items.length
+              ? items
+                  .map(
+                    (c) => `
+            <div class="studio-card p-4 flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5">
+                <button onclick="playComposition('${escapeHtml(
+                  c.stem
+                )}')" class="w-11 h-11 rounded-full bg-violet-600 hover:bg-violet-500 text-white flex items-center justify-center">▶</button>
+                <div>
+                  <div class="font-bold text-sm">${escapeHtml(c.name)}</div>
+                  <div class="text-xs text-muted-studio">${escapeHtml(
+                    c.instrument
+                  )} · ${c.note_count} notes · ${c.duration_sec}s · ${(
+                      c.midi_size_bytes / 1024
+                    ).toFixed(2)} KB</div>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="loadCompositionDetails('${escapeHtml(
+                  c.stem
+                )}', true)" class="px-3.5 py-2 rounded-xl studio-card hover:bg-violet-600/20 text-xs font-semibold">Piano Roll</button>
+                <a href="${
+                  c.midi_url
+                }" download class="px-3.5 py-2 rounded-xl studio-card hover:bg-violet-600/20 text-xs font-semibold">Download .mid</a>
+                ${
+                  c.wav_url
+                    ? `<a href="${c.wav_url}" download="${escapeHtml(
+                        c.wav_filename
+                      )}" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold">Download .wav</a>`
+                    : ""
+                }
+              </div>
+            </div>
+          `
+                  )
+                  .join("")
+              : '<div class="studio-card p-8 text-center text-muted-studio">No generated files yet.</div>'
+          }
+        </div>
+      `;
+      }
+
+      function effectsHTML() {
+        return `
+        <div>
+          <h1 class="text-2xl font-extrabold">Live Audio Effects Rack</h1>
+          <p class="text-sm text-muted-studio">Real Web Audio processors applied directly to playing WAV compositions</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          ${state.effects
+            .map(
+              (fx, i) => `
+            <div class="studio-card p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <div class="font-bold">${fx.name}</div>
+                  <div class="text-xs text-muted-studio">${fx.param}</div>
+                </div>
+                <button onclick="state.effects[${i}].enabled=!state.effects[${i}].enabled;applyAudioSettings();renderView();showToast('${
+                fx.name
+              } '+(state.effects[${i}].enabled?'Enabled':'Bypassed'))" class="px-3 py-1 rounded-full text-xs font-semibold ${
+                fx.enabled
+                  ? "bg-violet-600 text-white"
+                  : "bg-white/10 text-muted-studio"
+              }">${fx.enabled ? "Active" : "Bypass"}</button>
+              </div>
+              <input type="range" min="0" max="100" value="${
+                fx.level
+              }" oninput="state.effects[${i}].level=Number(this.value);applyAudioSettings()" class="w-full accent-violet-500" />
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+      `;
+      }
+
+      function profileHTML() {
+        const s = state.backend?.summary || {};
+        return `
+        <div class="max-w-2xl studio-card p-6 space-y-5">
+          <div class="flex items-center gap-4">
+            <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white text-2xl font-extrabold flex items-center justify-center">AM</div>
+            <div>
+              <h1 class="text-2xl font-extrabold">Abdi Milki</h1>
+              <p class="text-sm text-violet-400">Software Engineering Student · CodeAlpha AI Intern</p>
+              <p class="text-xs text-muted-studio">Task 2 — AI Music Generation Using Deep Learning</p>
+            </div>
+          </div>
+          <p class="text-sm text-muted-studio">Create original music with simple descriptions, organize your tracks, and listen from one place.</p>
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="p-3 rounded-xl bg-black/20"><div class="font-bold text-lg">${
+              s.valid_dataset_files ?? 1276
+            }</div><div class="text-xs text-muted-studio">MIDI Files</div></div>
+            <div class="p-3 rounded-xl bg-black/20"><div class="font-bold text-lg">${
+              s.composers ?? 60
+            }</div><div class="text-xs text-muted-studio">Composers</div></div>
+            <div class="p-3 rounded-xl bg-black/20"><div class="font-bold text-lg">${
+              s.generated_count ?? 0
+            }</div><div class="text-xs text-muted-studio">Generated</div></div>
+          </div>
+        </div>
+      `;
+      }
+
+      // =========================================================================
+      // CANVAS CHARTS: TRAINING PROGRESS & PIANO ROLL
+      // =========================================================================
+      function renderTrainingChart() {
+        const canvas = document.getElementById("growthCanvas");
+        const hist = state.backend?.training?.history;
+        if (!canvas || !hist) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        const ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+
+        const padL = 44,
+          padR = 18,
+          padT = 26,
+          padB = 30;
+        const w = rect.width - padL - padR;
+        const h = rect.height - padT - padB;
+        ctx.clearRect(0, 0, rect.width, rect.height);
+
+        let series = [];
+        let labelFmt = (v) => v.toFixed(2);
+        if (state.chartMetric === "loss") {
+          series = [
+            { name: "Train Loss", color: "#38bdf8", vals: hist.loss || [] },
+            { name: "Val Loss", color: "#8b5cf6", vals: hist.val_loss || [] },
+          ];
+        } else if (state.chartMetric === "accuracy") {
+          series = [
+            {
+              name: "Train Acc",
+              color: "#38bdf8",
+              vals: (hist.pitch_accuracy || []).map((v) => v * 100),
+            },
+            {
+              name: "Val Acc",
+              color: "#10b981",
+              vals: (hist.val_pitch_accuracy || []).map((v) => v * 100),
+            },
+          ];
+          labelFmt = (v) => `${v.toFixed(1)}%`;
+        } else {
+          series = [
+            {
+              name: "Val Duration",
+              color: "#f59e0b",
+              vals: hist.val_duration_loss || [],
+            },
+            {
+              name: "Val Step",
+              color: "#ec4899",
+              vals: hist.val_step_loss || [],
+            },
+          ];
+          labelFmt = (v) => v.toFixed(3);
+        }
+
+        const allVals = series.flatMap((s) => s.vals);
+        if (!allVals.length) return;
+        const minV = Math.min(...allVals);
+        const maxV = Math.max(...allVals);
+        const span = Math.max(1e-5, maxV - minV);
+        const lo = minV - span * 0.12;
+        const hi = maxV + span * 0.12;
+
+        const textCol = state.theme === "dark" ? "#9d94b8" : "#5c5475";
+        ctx.font = "11px Inter, sans-serif";
+        for (let i = 0; i <= 3; i++) {
+          const val = lo + (i / 3) * (hi - lo);
+          const y = padT + h - ((val - lo) / (hi - lo)) * h;
+          ctx.fillStyle = textCol;
+          ctx.fillText(labelFmt(val), 2, y + 4);
+          ctx.strokeStyle = "rgba(139,92,246,0.12)";
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(rect.width - padR, y);
+          ctx.stroke();
+        }
+
+        series.forEach((s, si) => {
+          if (!s.vals.length) return;
+          const coords = s.vals.map((v, i) => ({
+            x: padL + (s.vals.length === 1 ? 0 : (i / (s.vals.length - 1)) * w),
+            y: padT + h - ((v - lo) / (hi - lo)) * h,
+            v,
+          }));
+          if (si === 1) {
+            const grad = ctx.createLinearGradient(0, padT, 0, padT + h);
+            grad.addColorStop(0, s.color + "44");
+            grad.addColorStop(1, s.color + "00");
+            ctx.beginPath();
+            ctx.moveTo(coords[0].x, padT + h);
+            coords.forEach((c) => ctx.lineTo(c.x, c.y));
+            ctx.lineTo(coords[coords.length - 1].x, padT + h);
+            ctx.closePath();
+            ctx.fillStyle = grad;
+            ctx.fill();
+          }
+          ctx.beginPath();
+          coords.forEach((c, i) =>
+            i === 0 ? ctx.moveTo(c.x, c.y) : ctx.lineTo(c.x, c.y)
+          );
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+
+          // Legend chip
+          const lx = padL + si * 120;
+          ctx.fillStyle = s.color;
+          ctx.fillRect(lx, 8, 10, 10);
+          ctx.fillStyle = textCol;
+          ctx.fillText(s.name, lx + 15, 17);
+        });
+
+        const nEpochs = series[0].vals.length;
+        ctx.fillStyle = textCol;
+        for (
+          let i = 0;
+          i < nEpochs;
+          i += Math.max(1, Math.floor(nEpochs / 5))
+        ) {
+          const x = padL + (nEpochs === 1 ? 0 : (i / (nEpochs - 1)) * w);
+          ctx.fillText(`E${i + 1}`, x - 6, rect.height - 8);
+        }
+      }
+
+      function renderPianoRoll() {
+        const canvas = document.getElementById("pianoRollCanvas");
+        if (!canvas) return;
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        const ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, rect.width, rect.height);
+
+        const events = state.activeStudioEvents || [];
+        const textCol = state.theme === "dark" ? "#9d94b8" : "#5c5475";
+        if (!events.length) {
+          ctx.fillStyle = textCol;
+          ctx.font = "13px Inter, sans-serif";
+          ctx.fillText(
+            "No note events loaded yet — click Generate New Music above.",
+            20,
+            rect.height / 2
+          );
+          return;
+        }
+
+        const padL = 38,
+          padR = 12,
+          padT = 12,
+          padB = 26;
+        const w = rect.width - padL - padR;
+        const h = rect.height - padT - padB;
+        const maxEnd = Math.max(...events.map((e) => e.end), 1);
+        const minP = Math.max(0, Math.min(...events.map((e) => e.pitch)) - 2);
+        const maxP = Math.min(127, Math.max(...events.map((e) => e.pitch)) + 2);
+        const pSpan = Math.max(12, maxP - minP);
+
+        ctx.strokeStyle = "rgba(139,92,246,0.12)";
+        ctx.font = "10px Inter, sans-serif";
+        for (
+          let t = 0;
+          t <= Math.ceil(maxEnd);
+          t += Math.max(1, Math.round(maxEnd / 6))
+        ) {
+          const x = padL + (t / maxEnd) * w;
+          ctx.beginPath();
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, padT + h);
+          ctx.stroke();
+          ctx.fillStyle = textCol;
+          ctx.fillText(`${t}s`, x - 4, rect.height - 8);
+        }
+        [minP, Math.round((minP + maxP) / 2), maxP].forEach((p) => {
+          const y = padT + h - ((p - minP) / pSpan) * h;
+          ctx.fillStyle = textCol;
+          ctx.fillText(`${p}`, 6, y + 3);
+        });
+
+        events.forEach((n) => {
+          const x = padL + (n.start / maxEnd) * w;
+          const nw = Math.max(4, (n.duration / maxEnd) * w);
+          const y = padT + h - ((n.pitch - minP) / pSpan) * h;
+          const alpha = Math.max(0.4, Math.min(1, n.velocity / 127));
+          ctx.fillStyle = `rgba(139, 92, 246, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.roundRect(x, y - 4, nw, 7, 3);
+          ctx.fill();
+        });
+      }
+
+      function updatePlayerUI() {
+        const track = currentTrack();
+        const dur = state.duration || track?.duration_sec || 0;
+        const pct =
+          dur > 0 ? Math.min(100, (state.currentTime / dur) * 100) : 0;
+        const bar = document.getElementById("progressBar");
+        const lbl = document.getElementById("currentTimeLabel");
+        const dlbl = document.getElementById("durationLabel");
+        const btn = document.getElementById("playPauseBtn");
+        const eq = document.getElementById("eqMeter");
+        if (bar) bar.style.width = `${pct}%`;
+        if (lbl) lbl.textContent = formatTime(state.currentTime);
+        if (dlbl && dur > 0) dlbl.textContent = formatTime(dur);
+        if (btn) btn.textContent = state.isPlaying ? "⏸" : "▶";
+        if (eq) eq.classList.toggle("eq-paused", !state.isPlaying);
+      }
+
+      window.addEventListener("resize", () => {
+        if (state.view === "dashboard") renderTrainingChart();
+        else if (state.view === "studio") renderPianoRoll();
+      });
+
+      // Boot
+      renderNav();
+      renderNotifications();
+      loadState();
+    </script>
+  </body>
+</html>

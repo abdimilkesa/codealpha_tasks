@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: sonicai-engine
+    runtime: python
+    plan: standard
+    buildCommand: pip install --upgrade pip && pip install -r backend/deploy_requirements.txt
+    startCommand: python -m backend.server
+    healthCheckPath: /api/state
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.11
+      - key: HOST
+        value: 0.0.0.0
+      - key: TF_CPP_MIN_LOG_LEVEL
+        value: 2
