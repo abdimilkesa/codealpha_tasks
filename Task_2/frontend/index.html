@@ -38,6 +38,7 @@
         --text-main: #f5f3ff;
         --text-muted: #9d94b8;
       }
+
       html.light-theme {
         --bg-main: #f4f2fa;
         --bg-sidebar: #ffffff;
@@ -47,12 +48,14 @@
         --text-main: #140f26;
         --text-muted: #5c5475;
       }
+
       body {
         background-color: var(--bg-main);
         color: var(--text-main);
         font-family: "Inter", system-ui, sans-serif;
         overflow-x: hidden;
       }
+
       .studio-card {
         background-color: var(--bg-card);
         border: 1px solid var(--border-subtle);
@@ -60,10 +63,12 @@
         transition: background-color 0.2s ease, border-color 0.2s ease,
           transform 0.15s ease;
       }
+
       .studio-sidebar {
         background-color: var(--bg-sidebar);
         border-right: 1px solid var(--border-subtle);
       }
+
       .text-muted-studio {
         color: var(--text-muted);
       }
@@ -78,6 +83,7 @@
         background: transparent;
         cursor: pointer;
       }
+
       input[type="range"].fader-vert::-webkit-slider-thumb {
         -webkit-appearance: none;
         appearance: none;
@@ -89,6 +95,7 @@
         box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
         cursor: grab;
       }
+
       input[type="range"].fader-vert::-webkit-slider-thumb:active {
         cursor: grabbing;
         transform: scale(1.08);
@@ -97,19 +104,24 @@
       .eq-bar {
         animation: eqPulse 0.9s ease-in-out infinite alternate;
       }
+
       .eq-bar:nth-child(2) {
         animation-delay: 0.15s;
       }
+
       .eq-bar:nth-child(3) {
         animation-delay: 0.3s;
       }
+
       .eq-bar:nth-child(4) {
         animation-delay: 0.45s;
       }
+
       .eq-paused .eq-bar {
         animation-play-state: paused;
         opacity: 0.45;
       }
+
       @keyframes eqPulse {
         from {
           transform: scaleY(0.35);
@@ -119,16 +131,190 @@
         }
       }
 
+      /* Scrollbars */
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(139, 92, 246, 0.45) transparent;
+      }
+
       ::-webkit-scrollbar {
         width: 6px;
         height: 6px;
       }
+
       ::-webkit-scrollbar-track {
         background: transparent;
       }
+
       ::-webkit-scrollbar-thumb {
         background: rgba(139, 92, 246, 0.35);
         border-radius: 999px;
+      }
+
+      #modalBackdrop {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+
+      #generateModal {
+        position: relative;
+        width: min(460px, calc(100vw - 24px));
+        max-height: calc(100dvh - 32px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border-radius: 1.25rem;
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+      }
+
+      #generateModal.hidden {
+        display: none !important;
+      }
+
+      #generateModal .modal-header,
+      #generateModal .modal-footer {
+        flex: 0 0 auto;
+      }
+
+      #generateModal .modal-header {
+        padding: 16px 18px 14px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      #generateModal .modal-body {
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding: 14px 18px 16px;
+      }
+
+      #generateModal .modal-footer {
+        padding: 12px 18px 16px;
+        border-top: 1px solid var(--border-subtle);
+        background: color-mix(in srgb, var(--bg-card) 94%, transparent);
+      }
+
+      #generateModal label {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 12px;
+      }
+
+      #generateModal input:not([type="checkbox"]):not([type="radio"]),
+      #generateModal select,
+      #generateModal textarea {
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+
+      #generateModal button {
+        min-height: 38px;
+      }
+
+      #toastContainer {
+        z-index: 10000 !important;
+      }
+
+      .toast {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 260px;
+        max-width: min(390px, calc(100vw - 32px));
+        padding: 12px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 14px;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.35;
+        box-shadow: 0 16px 44px rgba(0, 0, 0, 0.42);
+        animation: toast-in 180ms ease-out;
+      }
+
+      .toast-success {
+        background: #047857;
+      }
+
+      .toast-error {
+        background: #b91c1c;
+      }
+
+      .toast-loading {
+        background: #6d28d9;
+      }
+
+      .toast-info {
+        background: #334155;
+      }
+
+      .toast-icon {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        flex: 0 0 22px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.16);
+      }
+
+      .toast-spinner {
+        width: 13px;
+        height: 13px;
+        border: 2px solid rgba(255, 255, 255, 0.42);
+        border-top-color: #ffffff;
+        border-radius: 999px;
+        animation: toast-spin 700ms linear infinite;
+      }
+
+      @keyframes toast-in {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes toast-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @media (max-width: 600px) {
+        #generateModal {
+          width: calc(100vw - 16px);
+          max-height: calc(100dvh - 16px);
+          border-radius: 1rem;
+        }
+
+        #generateModal .modal-header {
+          padding: 14px 16px 12px;
+        }
+
+        #generateModal .modal-body {
+          padding: 12px 16px 14px;
+        }
+
+        #generateModal .modal-footer {
+          padding: 10px 16px 14px;
+        }
+
+        #toastContainer {
+          left: 16px;
+          right: 16px;
+          bottom: 16px;
+        }
+
+        .toast {
+          width: 100%;
+          min-width: 0;
+          max-width: none;
+        }
       }
     </style>
   </head>
@@ -348,6 +534,8 @@
     <div
       id="toastContainer"
       class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"
+      aria-live="polite"
+      aria-atomic="true"
     ></div>
 
     <!-- Modals -->
@@ -360,11 +548,16 @@
       <div
         id="generateModal"
         onclick="event.stopPropagation()"
-        class="hidden w-full max-w-md studio-card p-6 space-y-4"
+        class="hidden w-full max-w-md studio-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="generateModalTitle"
       >
-        <div class="flex items-center justify-between">
+        <div class="modal-header flex items-center justify-between">
           <div>
-            <h3 class="text-lg font-bold">Generate AI Composition</h3>
+            <h3 id="generateModalTitle" class="text-lg font-bold">
+              Generate AI Composition
+            </h3>
             <p class="text-xs text-muted-studio">
               Describe the music you want to create
             </p>
@@ -376,7 +569,7 @@
             ✕
           </button>
         </div>
-        <div class="space-y-3">
+        <div class="modal-body space-y-3">
           <div>
             <label class="block text-xs text-muted-studio mb-1"
               >Track Title (optional)</label
@@ -413,15 +606,78 @@
               <option value="ambient">Ambient</option>
               <option value="acoustic">Acoustic Folk</option>
               <option value="electronic">Electronic</option>
+              <option value="ethiopian">Ethiopian</option>
+              <option value="edm">EDM</option>
+              <option value="hip-hop">Hip-Hop / Trap</option>
+              <option value="jazz">Jazz</option>
+              <option value="rock">Rock</option>
+              <option value="reggae">Reggae</option>
+              <option value="pop">Pop</option>
+              <option value="blues">Blues</option>
+              <option value="classical">Classical</option>
             </select>
           </div>
+          <!-- Drum Generation Settings -->
           <div>
-            <label class="block text-xs text-muted-studio mb-1"
-              >Duration:
-              <span id="genDurationLbl" class="font-bold text-violet-400"
-                >8 seconds</span
-              ></label
+            <label class="block text-xs text-muted-studio mb-1">
+              Drum Generation Mode
+            </label>
+            <select
+              id="genDrumMode"
+              class="w-full bg-studio border border-white/10 rounded-lg px-3 py-2 text-sm text-white"
             >
+              <option value="automatic">Automatic (AI chooses)</option>
+              <option value="ai">AI-Generated Drums</option>
+              <option value="library">Beat Library</option>
+              <option value="both">AI Drums + Beat Library</option>
+              <option value="none">No Drums</option>
+            </select>
+          </div>
+
+          <!-- Drum Intensity -->
+          <div>
+            <label class="block text-xs text-muted-studio mb-1">
+              Drum Intensity
+            </label>
+            <select
+              id="genDrumIntensity"
+              class="w-full bg-studio border border-white/10 rounded-lg px-3 py-2 text-sm text-white"
+            >
+              <option value="light">Light</option>
+              <option value="medium" selected>Medium</option>
+              <option value="heavy">Heavy</option>
+            </select>
+          </div>
+
+          <!-- Drum Style -->
+          <div>
+            <label class="block text-xs text-muted-studio mb-1">
+              Drum Style
+            </label>
+            <select
+              id="genDrumStyle"
+              class="w-full bg-studio border border-white/10 rounded-lg px-3 py-2 text-sm text-white"
+            >
+              <option value="automatic">Automatic (Match Music Genre)</option>
+              <option value="afrobeat">Afrobeat</option>
+              <option value="hiphop">Hip-Hop / Trap</option>
+              <option value="pop">Pop</option>
+              <option value="rock">Rock</option>
+              <option value="edm">EDM</option>
+              <option value="jazz">Jazz</option>
+              <option value="reggae">Reggae</option>
+            </select>
+          </div>
+
+          <!-- Duration -->
+          <div>
+            <label class="block text-xs text-muted-studio mb-1">
+              Duration:
+              <span id="genDurationLbl" class="font-bold text-violet-400">
+                8 seconds
+              </span>
+            </label>
+
             <input
               id="genDuration"
               type="range"
@@ -434,7 +690,7 @@
             />
           </div>
         </div>
-        <div class="flex justify-end gap-2 pt-2">
+        <div class="modal-footer flex justify-end gap-2">
           <button
             onclick="closeAllModals()"
             class="px-4 py-2 rounded-xl studio-card text-sm"
@@ -947,7 +1203,11 @@
         if (state.isGenerating) return;
         state.isGenerating = true;
         updateGenButtons(true);
-        showToast(`Generating a ${params.duration}-second track with MusicGen...`);
+        showToast(
+          `Generating a ${params.duration}-second track with MusicGen...`,
+          "loading",
+          { id: "generation-toast", duration: 0 }
+        );
         try {
           const res = await fetch("/api/generate", {
             method: "POST",
@@ -991,14 +1251,19 @@
           closeAllModals();
           showToast(
             data.message ||
-              `Created "${data.composition?.name || "New Composition"}"!`
+              `Created "${data.composition?.name || "New Composition"}"!`,
+            "success",
+            { id: "generation-toast", duration: 4500 }
           );
           renderView();
           if (data.composition?.wav_url) {
             loadTrackByIndex(state.localTracks.length, true);
           }
         } catch (err) {
-          showToast(`Error: ${err.message}`);
+          showToast(`Error: ${err.message}`, "error", {
+            id: "generation-toast",
+            duration: 5000,
+          });
         } finally {
           state.isGenerating = false;
           updateGenButtons(false);
@@ -1028,7 +1293,13 @@
           prompt: document.getElementById("genPrompt").value.trim(),
           duration: Number(document.getElementById("genDuration").value),
           style: document.getElementById("genStyle").value,
+
+          // Drum generation settings
+          drum_mode: document.getElementById("genDrumMode").value,
+          drum_intensity: document.getElementById("genDrumIntensity").value,
+          drum_style: document.getElementById("genDrumStyle").value,
         };
+
         runGeneration(params);
       }
 
@@ -1194,13 +1465,47 @@
         document.getElementById("modalBackdrop").classList.remove("flex");
       }
 
-      function showToast(msg) {
+      function showToast(msg, type = "info", options = {}) {
+        const container = document.getElementById("toastContainer");
+        const toastId = options.id || "";
+        const duration =
+          typeof options.duration === "number" ? options.duration : 3500;
+
+        if (toastId) {
+          const existing = Array.from(
+            container.querySelectorAll("[data-toast-id]")
+          ).find((toast) => toast.dataset.toastId === toastId);
+          if (existing) existing.remove();
+        }
+
         const el = document.createElement("div");
-        el.className =
-          "px-4 py-2.5 rounded-xl bg-violet-600 text-white text-xs font-medium shadow-xl";
-        el.textContent = msg;
-        document.getElementById("toastContainer").appendChild(el);
-        setTimeout(() => el.remove(), 3000);
+        const safeType = ["success", "error", "loading", "info"].includes(type)
+          ? type
+          : "info";
+        el.className = `toast toast-${safeType}`;
+        el.dataset.toastId = toastId;
+        el.setAttribute("role", safeType === "error" ? "alert" : "status");
+
+        const icon = document.createElement("span");
+        icon.className = "toast-icon";
+        icon.setAttribute("aria-hidden", "true");
+        if (safeType === "loading") {
+          const spinner = document.createElement("span");
+          spinner.className = "toast-spinner";
+          icon.appendChild(spinner);
+        } else {
+          icon.textContent =
+            safeType === "success" ? "✓" : safeType === "error" ? "!" : "i";
+        }
+
+        const text = document.createElement("span");
+        text.textContent = msg;
+        el.append(icon, text);
+        container.appendChild(el);
+
+        if (duration > 0) {
+          setTimeout(() => el.remove(), duration);
+        }
       }
 
       function handleSearch(q) {
@@ -1425,7 +1730,9 @@
             },
             {
               label: "Generated Duration",
-              value: `${Number(s.total_generated_duration_sec ?? 0).toFixed(0)}s`,
+              value: `${Number(s.total_generated_duration_sec ?? 0).toFixed(
+                0
+              )}s`,
               delta: "Total output",
               icon: "📉",
               color: "text-rose-400",
@@ -1789,6 +2096,33 @@
               <option value="electronic" ${
                 state.genParams.style === "electronic" ? "selected" : ""
               }>Electronic</option>
+              <option value="ethiopian" ${
+                state.genParams.style === "ethiopian" ? "selected" : ""
+              }>Ethiopian</option>
+              <option value="edm" ${
+                state.genParams.style === "edm" ? "selected" : ""
+              }>EDM</option>
+              <option value="hip-hop" ${
+                state.genParams.style === "hip-hop" ? "selected" : ""
+              }>Hip-Hop / Trap</option>
+              <option value="jazz" ${
+                state.genParams.style === "jazz" ? "selected" : ""
+              }>Jazz</option>
+              <option value="rock" ${
+                state.genParams.style === "rock" ? "selected" : ""
+              }>Rock</option>
+              <option value="reggae" ${
+                state.genParams.style === "reggae" ? "selected" : ""
+              }>Reggae</option>
+              <option value="pop" ${
+                state.genParams.style === "pop" ? "selected" : ""
+              }>Pop</option>
+              <option value="blues" ${
+                state.genParams.style === "blues" ? "selected" : ""
+              }>Blues</option>
+              <option value="classical" ${
+                state.genParams.style === "classical" ? "selected" : ""
+              }>Classical</option>
             </select>
           </div>
           <div class="md:col-span-3">
